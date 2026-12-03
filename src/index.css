@@ -476,6 +476,42 @@ form {
   gap: 8px;
 }
 
+.segmented--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.segmented--3 .segmented__option span {
+  padding: 10px 4px;
+  font-size: 0.875rem;
+  word-break: keep-all;
+}
+
+.field__optional {
+  font-weight: 400;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+/* F-10 기록 목록의 수단 태그 */
+.method-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #e3edf7;
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
+.method-tag--none {
+  background: #eef1f4;
+  color: var(--color-muted);
+  font-weight: 500;
+}
+
 .segmented__option {
   position: relative;
   min-width: 0;

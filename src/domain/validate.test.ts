@@ -29,6 +29,13 @@ describe('FR-01 예외: 잘못된 값은 저장하지 않고 해당 칸을 안�
     });
   });
 
+  it('F-10 환전 수단 태그는 고른 값 그대로, 고르지 않으면 null로 저장한다', () => {
+    const tagged = validateRecordInput(input({ method: 'travel_card' }), 'JPY');
+    expect(tagged.ok && tagged.value.method).toBe('travel_card');
+    const untagged = validateRecordInput(input({ method: null }), 'JPY');
+    expect(untagged.ok && untagged.value.method).toBeNull();
+  });
+
   it('빈칸은 칸마다 따로 안내한다', () => {
     const result = validateRecordInput({ date: '', krw: '', foreign: ' ', method: null }, 'JPY');
     expect(result.ok).toBe(false);
