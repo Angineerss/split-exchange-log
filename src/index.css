@@ -498,6 +498,57 @@ form {
   gap: 8px;
 }
 
+/* F-12 입력란 끝 단위 (원 / 엔 / 유로) */
+.input-affix {
+  position: relative;
+}
+
+.input--affixed {
+  padding-right: 3.2em;
+}
+
+.input-affix__unit {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  pointer-events: none;
+}
+
+/* F-12 이번 환율 미리 보기, F-13 경고 */
+.rate-preview {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rate-preview strong {
+  color: var(--color-text);
+}
+
+.rate-preview--warn strong {
+  color: var(--color-error);
+}
+
+.rate-preview__warn,
+.record-item__warn {
+  display: block;
+  margin-top: 4px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  word-break: keep-all;
+}
+
+.form-status--warn {
+  color: var(--color-warning-text);
+}
+
 .segmented--4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;

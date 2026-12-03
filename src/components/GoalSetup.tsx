@@ -6,7 +6,7 @@
  */
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
-import { CURRENCIES, CURRENCY_CODES } from '../domain/currency';
+import { CURRENCIES, CURRENCY_CODES, isCurrency } from '../domain/currency';
 import { formatForeign } from '../domain/format';
 import type { Goal } from '../domain/types';
 import { validateGoalInput } from '../domain/validate';
@@ -125,21 +125,29 @@ function GoalForm({ goal, currencyLocked, onSave, onCancel }: GoalFormProps) {
           <label className="field__label" htmlFor={`${id}-target`}>
             목표 금액{currency === 'JPY' || currency === 'EUR' ? ` (${currency})` : ''}
           </label>
-          <input
-            id={`${id}-target`}
-            className="input"
-            type="text"
-            inputMode={currency === 'EUR' ? 'decimal' : 'numeric'}
-            autoComplete="off"
-            placeholder={currency === 'EUR' ? '예: 3,000' : '예: 300,000'}
-            value={target}
-            onChange={(e) => {
-              setTarget(e.target.value);
-              setErrors((prev) => ({ ...prev, targetAmount: undefined }));
-            }}
-            aria-invalid={errors.targetAmount ? true : undefined}
-            aria-describedby={errors.targetAmount ? targetErrorId : undefined}
-          />
+          {/* F-12: 통화를 고르면 입력란 끝에 단위(엔/유로)를 보여 준다 */}
+          <div className="input-affix">
+            <input
+              id={`${id}-target`}
+              className={isCurrency(currency) ? 'input input--affixed' : 'input'}
+              type="text"
+              inputMode={currency === 'EUR' ? 'decimal' : 'numeric'}
+              autoComplete="off"
+              placeholder={currency === 'EUR' ? '예: 3,000' : '예: 300,000'}
+              value={target}
+              onChange={(e) => {
+                setTarget(e.target.value);
+                setErrors((prev) => ({ ...prev, targetAmount: undefined }));
+              }}
+              aria-invalid={errors.targetAmount ? true : undefined}
+              aria-describedby={errors.targetAmount ? targetErrorId : undefined}
+            />
+            {isCurrency(currency) && (
+              <span className="input-affix__unit" aria-hidden="true">
+                {CURRENCIES[currency].amountUnit}
+              </span>
+            )}
+          </div>
           {errors.targetAmount && (
             <p id={targetErrorId} className="field__error">
               {errors.targetAmount}

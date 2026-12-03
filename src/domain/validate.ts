@@ -174,6 +174,30 @@ export function validateGoalInput(
   return { ok: false, errors };
 }
 
+/* ───────── 입력 중 환율 미리 보기 (F-12, F-13) ───────── */
+
+export interface RatePreview {
+  /** 지금 입력값으로 계산한 건별 환율 */
+  rate: number;
+  /** F-13 상식 범위를 크게 벗어남 → "금액을 다시 확인해 주세요" */
+  suspicious: boolean;
+}
+
+/**
+ * 입력 중인 문자열로 건별 환율을 미리 계산한다. 두 칸 모두 0보다 큰 숫자일 때만 값을 돌려주고,
+ * 아직 덜 입력했거나 잘못된 값이면 null (오류 안내는 저장할 때 validateRecordInput이 맡는다).
+ */
+export function previewRate(krwText: string, foreignText: string, currency: Currency): RatePreview | null {
+  const krw = parseAmountText(krwText);
+  const foreign = parseAmountText(foreignText);
+  if (krw.kind !== 'number' || foreign.kind !== 'number') return null;
+  if (krw.value <= 0 || foreign.value <= 0) return null;
+  const amounts = { krw: krw.value, foreign: foreign.value };
+  const rate = recordRate(amounts, currency);
+  if (rate === null) return null;
+  return { rate, suspicious: isRateSuspicious(amounts, currency) };
+}
+
 /* ───────── 환율 상식 범위 (F-13) ───────── */
 
 /**

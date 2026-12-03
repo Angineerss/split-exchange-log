@@ -4,6 +4,7 @@ import {
   isRateSuspicious,
   isValidDateString,
   parseAmountText,
+  previewRate,
   validateGoalInput,
   validateRecordInput,
 } from './validate';
@@ -126,6 +127,25 @@ describe('F-01 목표 검증과 통화 잠금', () => {
     expect(changed.errors.currency).toBe(MESSAGES.currencyLocked);
 
     expect(validateGoalInput({ currency: 'JPY', targetAmount: '150000' }, 'JPY').ok).toBe(true);
+  });
+});
+
+describe('F-12·F-13 입력 중 환율 미리 보기', () => {
+  it('두 칸이 모두 숫자면 결과와 같은 기준으로 환율을 계산한다 (쉼표 허용)', () => {
+    expect(previewRate('450,000', '50,000', 'JPY')).toEqual({ rate: 900, suspicious: false });
+    expect(previewRate('16000', '10', 'EUR')).toEqual({ rate: 1600, suspicious: false });
+  });
+
+  it('덜 입력했거나 0 이하·숫자 아님이면 미리 보기 없음', () => {
+    expect(previewRate('450000', '', 'JPY')).toBeNull();
+    expect(previewRate('abc', '50000', 'JPY')).toBeNull();
+    expect(previewRate('100000', '0', 'JPY')).toBeNull();
+  });
+
+  it('JPY에 환율(920)을 받은 엔화 칸에 넣으면 경고 표시 대상', () => {
+    const p = previewRate('100000', '920', 'JPY');
+    expect(p?.suspicious).toBe(true);
+    expect(p?.rate).toBeCloseTo(10_869.57, 2);
   });
 });
 

@@ -3,12 +3,14 @@
  * F-07 기록 수정·삭제 (BR-04): 기록마다 [수정] [삭제]. 수정은 그 자리에서 입력 폼으로 바뀌고,
  * 삭제는 확인 창을 거친다. 건별 환율은 저장하지 않고 매번 계산하므로 수정·삭제 후에도 값이 어긋나지 않는다.
  * F-10: 날짜 옆에 환전 수단 태그를 표시한다 (없으면 "미분류").
+ * F-13: 건별 환율이 상식 범위를 크게 벗어난 기록에는 "금액을 다시 확인해 주세요" 경고를 남긴다.
  */
 import { useState } from 'react';
 import { recordRate } from '../domain/calc';
 import { formatForeign, formatKrw, rateParts } from '../domain/format';
 import { sortByDate, toFormInput, updateRecord } from '../domain/records';
 import { METHOD_LABELS, UNCLASSIFIED_LABEL } from '../domain/types';
+import { RATE_CHECK_MESSAGE, isRateSuspicious } from '../domain/validate';
 import type { Currency, ExchangeRecord } from '../domain/types';
 import ConfirmDialog from './ConfirmDialog';
 import RecordForm from './RecordForm';
@@ -99,6 +101,9 @@ export default function RecordList({ records, currency, onUpdate, onDelete }: Re
                   </button>
                 </div>
               </div>
+              {isRateSuspicious(r, currency) && (
+                <p className="record-item__warn">⚠ 환율이 평소 범위를 크게 벗어납니다. {RATE_CHECK_MESSAGE}.</p>
+              )}
             </li>
           );
         })}
