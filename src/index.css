@@ -457,7 +457,29 @@ form {
 }
 
 .input[type='date'] {
+  display: block;
   min-height: 46px;
+}
+
+/*
+ * iOS Safari의 날짜 입력칸은 기본 모양(appearance)이 자기 최소 폭을 고집해 width: 100%를 무시하고
+ * 상자 밖으로 튀어나오며, 날짜를 가운데 정렬한다. iOS(터치 콜아웃 지원 브라우저)에서만 기본 모양을 끄고
+ * 다른 입력칸과 같은 폭·왼쪽 정렬로 맞춘다. (데스크톱 Chrome의 달력 아이콘은 건드리지 않는다.)
+ */
+@supports (-webkit-touch-callout: none) {
+  .input[type='date'] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    line-height: 24px;
+    text-align: left;
+  }
+
+  .input[type='date']::-webkit-date-and-time-value {
+    text-align: left;
+    margin: 0;
+  }
 }
 
 .input:focus-visible {
@@ -476,15 +498,107 @@ form {
   gap: 8px;
 }
 
-.segmented--3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.segmented--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 
-.segmented--3 .segmented__option span {
-  padding: 10px 4px;
+.segmented--4 .segmented__option span {
+  padding: 10px 2px;
   font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+/* F-10 분류 설명 */
+.method-help {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+.method-help > div {
+  display: flex;
+  gap: 6px;
+}
+
+.method-help dt {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.method-help dd {
   word-break: keep-all;
+}
+
+/* ───────── 보유 형태별 외화 (F-11) ───────── */
+
+.method-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.method-breakdown__title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.method-breakdown__hint {
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+  word-break: keep-all;
+}
+
+.method-breakdown__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.method-row {
+  display: grid;
+  grid-template-columns: 3.5em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.method-row__label {
+  font-weight: 600;
+}
+
+.method-row__bar {
+  height: 8px;
+  border-radius: 999px;
+  background: #e6ebf1;
+  overflow: hidden;
+}
+
+.method-row__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+}
+
+.method-row--unclassified .method-row__bar > span {
+  background: #9aa3ad;
+}
+
+.method-row__amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.method-row__share {
+  font-size: 0.75rem;
+  color: var(--color-muted);
 }
 
 .field__optional {

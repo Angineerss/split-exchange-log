@@ -10,6 +10,7 @@
  * 부동소수 오차를 줄이려고 곱셈을 나눗셈보다 먼저 하고, 외화 합계는 최소 단위 정수로 더한다.
  */
 import { CURRENCIES, fromMinor, toMinor } from './currency';
+import { EXCHANGE_METHODS } from './types';
 import type { Currency, ExchangeMethod, ExchangeRecord, Goal } from './types';
 
 type Amounts = Pick<ExchangeRecord, 'krw' | 'foreign'>;
@@ -97,13 +98,50 @@ export function holdingsByMethod(
   records: readonly Pick<ExchangeRecord, 'foreign' | 'method'>[],
   currency: Currency,
 ): Record<MethodKey, number> {
-  const minor: Record<MethodKey, number> = { bank_cash: 0, travel_card: 0, unclassified: 0 };
+  const minor = sumMinorByMethod(records, currency);
+  return {
+    travel_card: fromMinor(minor.travel_card, currency),
+    bank_cash: fromMinor(minor.bank_cash, currency),
+    account: fromMinor(minor.account, currency),
+    unclassified: fromMinor(minor.unclassified, currency),
+  };
+}
+
+function sumMinorByMethod(
+  records: readonly Pick<ExchangeRecord, 'foreign' | 'method'>[],
+  currency: Currency,
+): Record<MethodKey, number> {
+  const minor: Record<MethodKey, number> = { travel_card: 0, bank_cash: 0, account: 0, unclassified: 0 };
   for (const r of records) {
     minor[r.method ?? 'unclassified'] += toMinor(r.foreign, currency);
   }
-  return {
-    bank_cash: fromMinor(minor.bank_cash, currency),
-    travel_card: fromMinor(minor.travel_card, currency),
-    unclassified: fromMinor(minor.unclassified, currency),
-  };
+  return minor;
+}
+
+/** 화면 순서: 카드 → 현금 → 계좌 → 미분류 */
+export const METHOD_KEYS: readonly MethodKey[] = [...EXCHANGE_METHODS, 'unclassified'];
+
+export interface HoldingRow {
+  key: MethodKey;
+  amount: number;
+  /** 전체 누적 외화 중 비중(%) */
+  sharePct: number;
+}
+
+/**
+ * F-11 화면용: 보유 외화가 있는 수단만, 비중과 함께. 기록이 없으면 빈 배열.
+ * 비중도 최소 단위 정수로 계산해 합계 오차를 줄인다.
+ */
+export function holdingRows(
+  records: readonly Pick<ExchangeRecord, 'foreign' | 'method'>[],
+  currency: Currency,
+): HoldingRow[] {
+  const minor = sumMinorByMethod(records, currency);
+  const total = METHOD_KEYS.reduce((sum, k) => sum + minor[k], 0);
+  if (total <= 0) return [];
+  return METHOD_KEYS.filter((k) => minor[k] > 0).map((key) => ({
+    key,
+    amount: fromMinor(minor[key], currency),
+    sharePct: (minor[key] * 100) / total,
+  }));
 }

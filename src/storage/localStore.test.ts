@@ -112,6 +112,18 @@ describe('손상된 localStorage 값', () => {
     expect(storage.getItem(CORRUPTED_KEY)).toBe(raw);
   });
 
+  it('F-10 분류 변경 후에도 옛 저장값(bank_cash·travel_card)과 새 값(account)을 모두 읽는다', () => {
+    const { result } = loadRaw(
+      '{"version":1,"goal":{"currency":"JPY","targetAmount":100000},"records":[' +
+        '{"id":"a","date":"2026-11-01","krw":1,"foreign":1,"method":"bank_cash","createdAt":""},' +
+        '{"id":"b","date":"2026-11-02","krw":1,"foreign":1,"method":"travel_card","createdAt":""},' +
+        '{"id":"c","date":"2026-11-03","krw":1,"foreign":1,"method":"account","createdAt":""}]}',
+    );
+    expect(result.status).toBe('ok');
+    if (result.status !== 'ok') return;
+    expect(result.data.records.map((r) => r.method)).toEqual(['bank_cash', 'travel_card', 'account']);
+  });
+
   it('method가 빠진 옛 기록은 미분류(null)로 받아 주고, 모르는 필드는 버린다', () => {
     const { result } = loadRaw(
       '{"version":1,"extra":true,"goal":{"currency":"EUR","targetAmount":500.5},"records":[{"id":"a","date":"2026-11-01","krw":16000,"foreign":10.1,"createdAt":"t","rate":1584}]}',

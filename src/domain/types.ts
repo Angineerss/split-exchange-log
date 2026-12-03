@@ -6,14 +6,31 @@
 /** 목표 통화 (BR-01). 이번 범위에서는 통화 1개만 다룬다. */
 export type Currency = 'JPY' | 'EUR';
 
-/** 환전 수단 태그 (F-10). 고르지 않으면 null이며 화면에서는 "미분류"로 보인다. */
-export type ExchangeMethod = 'bank_cash' | 'travel_card';
+/**
+ * 환전 수단 태그 (F-10). 고르지 않으면 null이며 화면에서는 "미분류"로 보인다.
+ * 기준: "바꾼 외화를 지금 어떤 형태로 들고 있나(보유 형태)" — F-11 수단별 보유와 맞추기 위함.
+ *
+ * 주의: 저장값 이름과 화면 표시가 다르다. 처음에는 [은행 현찰 / 트래블카드]였다가
+ * 보유 형태 기준 [카드 / 현금 / 계좌]로 바꾸면서, 이미 저장된 데이터·백업 파일과 호환되도록
+ * 저장값은 그대로 두고 표시만 바꿨다.
+ *   travel_card → "카드"   bank_cash → "현금"   account → "계좌"(새로 추가)
+ */
+export type ExchangeMethod = 'travel_card' | 'bank_cash' | 'account';
 
-export const EXCHANGE_METHODS: readonly ExchangeMethod[] = ['bank_cash', 'travel_card'];
+/** 화면 표시 순서. 카드를 맨 앞에 둔다(현금을 들고 가는 학생이 적을 것이라는 판단 — 실제 비중은 확인 필요). */
+export const EXCHANGE_METHODS: readonly ExchangeMethod[] = ['travel_card', 'bank_cash', 'account'];
 
 export const METHOD_LABELS: Record<ExchangeMethod, string> = {
-  bank_cash: '은행 현찰',
-  travel_card: '트래블카드',
+  travel_card: '카드',
+  bank_cash: '현금',
+  account: '계좌',
+};
+
+/** 입력 폼 선택지 아래에 보여 주는 설명 */
+export const METHOD_DESCRIPTIONS: Record<ExchangeMethod, string> = {
+  travel_card: '트래블카드·트래블월렛 등 외화 충전 카드',
+  bank_cash: '은행·환전소·공항에서 받은 지폐',
+  account: '현지 계좌 송금, 외화통장',
 };
 
 export const UNCLASSIFIED_LABEL = '미분류';

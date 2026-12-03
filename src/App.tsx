@@ -113,8 +113,7 @@ export default function App() {
                   <FormulaDetails currency={goal.currency} summary={summary} />
                 </>
               )}
-              {/* TODO(F-11) 수단별 보유 외화: <MethodBreakdown records={data.records} currency={goal.currency} /> */}
-              <MethodBreakdown />
+              <MethodBreakdown records={data.records} currency={goal.currency} />
             </section>
 
             <section className="panel" aria-labelledby="form-title">

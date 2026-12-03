@@ -6,7 +6,8 @@
  * - 추가 모드(initial 없음): 저장하면 금액 칸을 비우고 "저장했습니다"를 보여 준다. 날짜는 남겨 둔다.
  * - 수정 모드(initial 있음): 기존 값으로 채우고 [취소] [수정 저장]. 닫는 것은 부모(RecordList)가 한다.
  *
- * F-10: 환전 수단 태그 [선택 안 함 / 은행 현찰 / 트래블카드]. 고르지 않아도 저장된다(null → 미분류).
+ * F-10: 환전 수단 태그 [카드 / 현금 / 계좌 / 선택 안 함] — 바꾼 외화를 지금 어떤 형태로 들고 있는지(보유 형태).
+ *       고르지 않아도 저장된다(null → 미분류). 선택지 아래에 각 분류의 설명을 보여 준다.
  *       추가 후에도 날짜처럼 마지막 선택을 남겨 둔다(같은 수단으로 연달아 입력하는 경우가 많아서).
  * TODO(F-12): 입력란 끝에 단위(원 / 엔 / 유로) 표시, 입력값으로 계산한 건별 환율을 결과와 같은 단위로 미리 보기.
  * TODO(F-13): isRateSuspicious()가 true면 저장은 하되 "금액을 다시 확인해 주세요" 경고 표시.
@@ -14,7 +15,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { todayString } from '../domain/records';
-import { EXCHANGE_METHODS, METHOD_LABELS } from '../domain/types';
+import { EXCHANGE_METHODS, METHOD_DESCRIPTIONS, METHOD_LABELS } from '../domain/types';
 import type { Currency, ExchangeMethod } from '../domain/types';
 import { validateRecordInput } from '../domain/validate';
 import type { FieldErrors, RecordField, RecordFormInput, RecordValue } from '../domain/validate';
@@ -172,8 +173,8 @@ export default function RecordForm({
         <legend className="field__label">
           환전 수단 <span className="field__optional">(선택)</span>
         </legend>
-        <div className="segmented segmented--3">
-          {([null, ...EXCHANGE_METHODS] as const).map((m) => (
+        <div className="segmented segmented--4">
+          {([...EXCHANGE_METHODS, null] as const).map((m) => (
             <label key={m ?? 'none'} className="segmented__option">
               <input
                 type="radio"
@@ -186,6 +187,14 @@ export default function RecordForm({
             </label>
           ))}
         </div>
+        <dl className="method-help">
+          {EXCHANGE_METHODS.map((m) => (
+            <div key={m}>
+              <dt>{METHOD_LABELS[m]}</dt>
+              <dd>{METHOD_DESCRIPTIONS[m]}</dd>
+            </div>
+          ))}
+        </dl>
       </fieldset>
 
       <div className="actions">

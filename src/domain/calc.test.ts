@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fr02SampleData } from '../dev/sampleData';
 import {
+  holdingRows,
   holdingsByMethod,
   recordRate,
   sumForeign,
@@ -137,6 +138,7 @@ describe('목표 초과·미달', () => {
 });
 
 describe('F-11 수단별 보유 외화', () => {
+  // 현금(bank_cash) 20.20 + 카드(travel_card) 20.20 + 미분류 5.05 = 45.45유로, 계좌 0
   const records = [
     rec(16_000, 10.1, { method: 'bank_cash' }),
     rec(32_000, 20.2, { method: 'travel_card' }),
@@ -146,10 +148,31 @@ describe('F-11 수단별 보유 외화', () => {
 
   it('method별로 더하고, 태그가 없으면 미분류', () => {
     expect(holdingsByMethod(records, 'EUR')).toEqual({
-      bank_cash: 20.2,
       travel_card: 20.2,
+      bank_cash: 20.2,
+      account: 0,
       unclassified: 5.05,
     });
+  });
+
+  it('화면용 행: 보유가 있는 수단만 카드 → 현금 → 계좌 → 미분류 순서, 비중 합계 100%', () => {
+    const rows = holdingRows(records, 'EUR');
+    expect(rows.map((r) => [r.key, r.amount])).toEqual([
+      ['travel_card', 20.2],
+      ['bank_cash', 20.2],
+      ['unclassified', 5.05],
+    ]);
+    expect(rows[0].sharePct).toBeCloseTo((2020 * 100) / 4545, 10);
+    expect(rows.reduce((s, r) => s + r.sharePct, 0)).toBeCloseTo(100, 10);
+  });
+
+  it('계좌(account)도 따로 모은다', () => {
+    const rows = holdingRows([rec(450_000, 50_000, { method: 'account' })], 'JPY');
+    expect(rows).toEqual([{ key: 'account', amount: 50_000, sharePct: 100 }]);
+  });
+
+  it('기록이 없으면 빈 목록', () => {
+    expect(holdingRows([], 'JPY')).toEqual([]);
   });
 
   it('가중평균은 수단과 관계없이 전체 기록으로 계산한다', () => {
