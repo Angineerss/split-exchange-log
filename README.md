@@ -4,7 +4,7 @@
 **가중평균 환율, 누적 외화, 목표 달성률, 남은 외화**를 자동으로 계산해 보여 주는 웹앱입니다.
 
 - 과목: 비즈니스 시스템 분석 및 설계 (2026-2) 개인 프로젝트 · 최종 제출 2026-12-17
-- 현재 단계: **뼈대** — 구조·핵심 로직·배포 준비 완료, 필수 기능(F-01~06) 동작, 1·2순위(F-07~13)는 로직 또는 자리만
+- 현재 단계: **뼈대 + F-07** — 필수 기능(F-01~06)과 F-07 기록 수정·삭제 동작, 나머지 1·2순위(F-08~13)는 로직 또는 자리만
 - 서버·로그인·외부 요청 없음. 기록은 이 기기의 브라우저(`localStorage`)에만 저장됩니다.
 
 ## 실행 방법
@@ -41,7 +41,7 @@ src/
 │  ├─ format.ts         # 화면 표시 형식 (ko-KR 천 단위, 환율 소수 둘째 자리 + 단위)
 │  ├─ validate.ts       # 입력 검증 (빈칸·0 이하·숫자 아님·소수 자릿수·날짜) + F-13 환율 범위 검사
 │  ├─ appState.ts       # 상태 머신(4개 상태) + 데이터 변경 리듀서(액션)
-│  └─ records.ts        # 기록 생성(id·생성 시각), 날짜순 정렬, 오늘 날짜
+│  └─ records.ts        # 기록 생성(id·생성 시각)·수정(id·생성 시각 유지), 수정 폼 값 변환, 날짜순 정렬
 ├─ storage/
 │  ├─ schema.ts         # 저장 형식 검사 (localStorage 읽기와 JSON 불러오기가 같이 씀)
 │  ├─ localStore.ts     # localStorage 읽기·쓰기 (모두 try/catch, 손상 데이터 처리)
@@ -61,6 +61,7 @@ src/
 | `domain/records.ts` | id 생성(https가 아닌 휴대폰 접속에서도 동작하는 대체값), 날짜순 정렬을 화면에서 분리 |
 | `storage/schema.ts` | localStorage 손상 검사와 F-08 불러오기 형식 검사가 **같은 규칙**을 쓰도록 공용화 |
 | `components/StorageNotice.tsx`, `DevTools.tsx` | 저장 불가·손상 안내(제약 6)와 예시 데이터 버튼(작업 5)을 각각 분리 |
+| `components/ConfirmDialog.tsx` | F-07 삭제 확인 창. 브라우저 기본 `confirm()`은 일부 앱 내 브라우저에서 막히거나 모양이 달라 `<dialog>`로 직접 만듦. F-08 덮어쓰기 확인에도 재사용 예정 |
 | `App.tsx`의 `dispatch` | 모든 변경이 리듀서 → 화면 갱신 → 저장 순서로 한 곳을 거쳐, 저장 누락이 생기지 않음 |
 
 ## 앱 상태 머신 (수업 6장 상태 다이어그램과 1:1)
@@ -114,7 +115,7 @@ EUR 합계는 센트 단위 정수로 더해 `0.1 + 0.2` 같은 부동소수 오
 | F-04 | 기록 목록 (날짜순, 건별 환율) | BR-03 | 필수 | ✅ | `sortByDate`, `recordRate`, `RecordList.tsx` · records/calc 테스트 |
 | F-05 | 경고 문구 상시 표시 | NFR-01 | 필수 | ✅ | `WarningBanner.tsx`, `StorageNotice.tsx` |
 | F-06 | 402px 가로 스크롤 없음, 환율 단위 원/100엔·원/유로 | NFR-02 | 필수 | ✅ | `index.css`, `currency.ts`, `format.ts` · format 테스트 |
-| F-07 | 기록 수정·삭제 (삭제 확인 창) | BR-04 | 1순위 | 🟡 | 리듀서 `record/update`·`record/delete` 구현·테스트 / 버튼은 `RecordList.tsx` TODO |
+| F-07 | 기록 수정·삭제 (삭제 확인 창) | BR-04 | 1순위 | ✅ | 리듀서 `record/update`·`record/delete`, `updateRecord`·`toFormInput`, `RecordList.tsx`(그 자리 수정 폼), `ConfirmDialog.tsx` · records/appState 테스트 |
 | F-08 | JSON/CSV 내보내기, JSON 불러오기(형식 검사·덮어쓰기 확인) | 피드백 | 1순위 | 🟡 | `storage/backup.ts` 구현·테스트 / 버튼은 `BackupBar.tsx` TODO (입력 폼 바로 아래 배치됨) |
 | F-09 | "은행 앱과 왜 다른가요?" 펼침 | 피드백 | 1순위 | ⬜ | `FormulaDetails.tsx` (요약 카드 아래 배치됨) |
 | F-10 | 환전 수단 태그 (선택 안 해도 저장) | 피드백 | 2순위 | 🟡 | 데이터 모델 `method`·저장 검사 완료 / 입력은 `RecordForm.tsx` TODO (지금은 null 저장) |
@@ -132,6 +133,7 @@ NFR-01의 "외부 전송 없음": 코드에 네트워크 호출이 없고, 외�
 | FR-01: 원화 100,000 / 엔화 0 → 저장 거부, 받은 외화 칸 안내 | `validate.test.ts` + 화면에서 직접 입력 |
 | FR-02: 목표 100,000엔, 2건 → 100,000엔 / 920.00원/100엔 / 100% / 0엔 | `calc.test.ts` + 화면에서 직접 입력 또는 "예시 데이터 넣기" |
 | FR-02 예외: 0건 → 안내만 | `calc.test.ts` + 화면 |
+| BR-04: 수정·삭제 후에도 평균 환율·달성률이 정확 | `records.test.ts`, `appState.test.ts` + 화면에서 수정·삭제 |
 | NFR-01: 새로고침 후 유지, 외부 요청 0건, 경고 문구 | `localStore.test.ts` + 개발자도구 네트워크 탭 |
 | NFR-02: 402px에서 4개 값 가로 스크롤 없이, 원/100엔 | 개발자도구 기기 모드 402px |
 

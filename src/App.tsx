@@ -100,7 +100,12 @@ export default function App() {
                 <h2 id="list-title">
                   기록 목록 <span className="panel__count">{data.records.length}건 · 날짜순</span>
                 </h2>
-                <RecordList records={data.records} currency={goal.currency} />
+                <RecordList
+                  records={data.records}
+                  currency={goal.currency}
+                  onUpdate={(record) => dispatch({ type: 'record/update', record })}
+                  onDelete={(id) => dispatch({ type: 'record/delete', id })}
+                />
               </section>
             )}
           </>

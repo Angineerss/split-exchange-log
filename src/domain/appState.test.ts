@@ -72,6 +72,22 @@ describe('상태 머신: 목표 미설정 → 기록 없음 → 진행 중 → �
     expect(deriveAppState(raised)).toBe('in_progress');
   });
 
+  it('F-07 기록을 수정하면 누적이 바뀌어 목표 달성 ↔ 진행 중이 바뀐다', () => {
+    const reached = run(
+      emptyData(),
+      { type: 'goal/set', goal: { currency: 'JPY', targetAmount: 100_000 } },
+      { type: 'record/add', record: rec('a', 450_000, 50_000) },
+      { type: 'record/add', record: rec('b', 470_000, 50_000) },
+    );
+    expect(deriveAppState(reached)).toBe('goal_reached');
+
+    const lowered = appReducer(reached, { type: 'record/update', record: rec('b', 480_000, 45_000) });
+    expect(deriveAppState(lowered)).toBe('in_progress');
+
+    const restored = appReducer(lowered, { type: 'record/update', record: rec('b', 470_000, 50_000) });
+    expect(deriveAppState(restored)).toBe('goal_reached');
+  });
+
   it('상태 이름은 다이어그램과 같은 한국어로 표시한다', () => {
     expect(Object.values(APP_STATE_LABELS)).toEqual(['목표 미설정', '기록 없음', '진행 중', '목표 달성']);
   });

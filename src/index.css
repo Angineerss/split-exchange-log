@@ -525,12 +525,118 @@ fieldset:disabled .segmented__option span {
   color: var(--color-muted);
 }
 
-.record-item__amounts {
+.record-item__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   margin-top: 2px;
+}
+
+.record-item__amounts {
+  min-width: 0;
   font-size: 0.875rem;
   color: var(--color-muted);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+
+/* F-07 수정·삭제 버튼: 손가락으로 누르기 쉽게 높이 40px */
+.record-item__actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.button--compact {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: transparent;
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.button--compact-danger {
+  color: var(--color-error);
+}
+
+/* F-07 그 자리에서 열리는 수정 폼 */
+.record-item--editing {
+  margin: 4px 0;
+  padding: 12px;
+  border: 1px solid var(--color-primary);
+  border-radius: 10px;
+  background: #f5f8fc;
+}
+
+.record-item--editing:first-child {
+  padding-top: 12px;
+  border-top: 1px solid var(--color-primary);
+}
+
+.record-item--editing + .record-item {
+  border-top: 0;
+}
+
+.record-form__heading {
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.record-form__heading:focus {
+  outline: none;
+}
+
+/* ───────── 확인 창 (F-07 삭제) ───────── */
+
+.confirm-dialog {
+  width: min(360px, calc(100vw - 32px));
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: 0 12px 40px rgb(15 23 42 / 0.25);
+}
+
+.confirm-dialog::backdrop {
+  background: rgb(15 23 42 / 0.45);
+}
+
+.confirm-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+
+.confirm-dialog__title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.confirm-dialog__message {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9375rem;
+  color: var(--color-muted);
+  word-break: keep-all;
+}
+
+.confirm-dialog__detail {
+  color: var(--color-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.button--danger {
+  background: var(--color-error);
+  color: #fff;
 }
 
 /* ───────── 개발·시연용 (눈에 띄지 않게) ───────── */
