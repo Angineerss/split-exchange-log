@@ -107,9 +107,12 @@ export default function App() {
                   목표 금액을 모두 모았습니다.
                 </p>
               )}
-              {summary && <SummaryCards summary={summary} currency={goal.currency} />}
-              {/* TODO(F-09) 계산식·예시 펼침: <FormulaDetails currency={goal.currency} /> */}
-              <FormulaDetails />
+              {summary && (
+                <>
+                  <SummaryCards summary={summary} currency={goal.currency} />
+                  <FormulaDetails currency={goal.currency} summary={summary} />
+                </>
+              )}
               {/* TODO(F-11) 수단별 보유 외화: <MethodBreakdown records={data.records} currency={goal.currency} /> */}
               <MethodBreakdown />
             </section>

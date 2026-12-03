@@ -326,6 +326,89 @@ input {
   word-break: keep-all;
 }
 
+/* ───────── 계산식 펼침 (F-09) ───────── */
+
+.formula-details {
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.formula-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.formula-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.formula-details > summary::after {
+  content: '▾';
+  flex-shrink: 0;
+  transition: transform 0.15s;
+}
+
+.formula-details[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+.formula-details > summary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+.formula-details__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 14px 14px;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--color-text);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.formula-details__body section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.formula-details__body h3 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.formula-details__body ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.formula {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--color-bg);
+  font-variant-numeric: tabular-nums;
+}
+
+.formula--mine {
+  background: #e3edf7;
+  color: var(--color-primary);
+}
+
 /* ───────── 입력 폼 (F-01, F-02) ───────── */
 
 form {

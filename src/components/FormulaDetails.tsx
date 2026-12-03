@@ -1,15 +1,79 @@
 /**
- * F-09 "은행 앱과 왜 다른가요?" 펼침 (1순위) — 자리만 잡아 둔 컴포넌트. 요약 카드 바로 아래에 배치되어 있다.
+ * F-09 "은행 앱과 왜 다른가요?" 펼침 (요청서 BR-03 위험·미결: 계산 근거를 보여 줄지 / 피드백 반영).
+ * 요약 카드 바로 아래에 접어 둔다. <details>라 자바스크립트 없이도 열리고 닫힌다.
  *
- * TODO(F-09):
- *  - props: { currency: Currency }
- *  - <details><summary>은행 앱과 왜 다른가요?</summary> 로 접어 둔다.
- *  - 실제 계산식: 가중평균 = 총 원화 ÷ 총 외화 × (JPY 100 / EUR 1)
- *  - 간단한 예시: 1,000원/100엔으로 1만 엔 + 900원/100엔으로 5만 엔
- *      → 단순평균 950원이 아니라 550,000원 ÷ 60,000엔 × 100 = 916.67원/100엔
- *  - 안내: 은행 앱은 수수료·환율 우대율을 반영하거나 고시 환율을 보여 주므로 숫자가 다를 수 있으며,
- *          이 서비스는 "실제로 낸 원화와 받은 외화"만으로 계산한다.
+ * 1. 이 서비스의 계산식 (기록이 있으면 내 숫자를 넣은 식도)
+ * 2. 간단한 예시: 단순평균과 가중평균이 왜 다른가
+ * 3. 은행 앱 숫자와 다를 수 있는 이유: 수수료·우대율 등, 그리고 대조·정정 방법
  */
-export default function FormulaDetails() {
-  return null;
+import type { Summary } from '../domain/calc';
+import { CURRENCIES } from '../domain/currency';
+import { formulaExample, rateBaseSuffix } from '../domain/explain';
+import { formatForeign, formatKrw, formatRate } from '../domain/format';
+import type { Currency } from '../domain/types';
+
+interface FormulaDetailsProps {
+  currency: Currency;
+  summary: Summary;
+}
+
+export default function FormulaDetails({ currency, summary }: FormulaDetailsProps) {
+  const times = rateBaseSuffix(currency);
+  const perUnit = CURRENCIES[currency].rateBase === 1 ? '1유로당' : '100엔당';
+  const ex = formulaExample(currency);
+
+  return (
+    <details className="formula-details">
+      <summary>은행 앱과 왜 다른가요?</summary>
+      <div className="formula-details__body">
+        <section>
+          <h3>이 서비스의 계산식</h3>
+          <p className="formula">가중평균 환율 = 총 낸 원화 ÷ 총 받은 외화{times}</p>
+          <p className="formula">건별 환율 = 낸 원화 ÷ 받은 외화{times}</p>
+          {summary.kind === 'ok' && (
+            <p className="formula formula--mine">
+              내 기록: {formatKrw(summary.totalKrw)} ÷ {formatForeign(summary.totalForeign, currency)}
+              {times} = <strong>{formatRate(summary.weightedRate, currency)}</strong>
+            </p>
+          )}
+          <p>은행 고시와 비교하기 쉽도록 {perUnit} 원화로 보여 줍니다.</p>
+        </section>
+
+        <section>
+          <h3>예시: 왜 단순평균이 아닌가요?</h3>
+          <ul>
+            {ex.records.map((r, i) => (
+              <li key={i}>
+                {i + 1}회차: {formatRate(r.rate, currency)}에 {formatForeign(r.foreign, currency)} (
+                {formatKrw(r.krw)})
+              </li>
+            ))}
+          </ul>
+          <p>
+            두 환율을 그냥 평균하면 {formatRate(ex.simpleAverage, currency)}이지만, 더 많이 바꾼 회차의
+            환율이 더 크게 반영되어야 하므로 실제 평균은 {formatKrw(ex.totalKrw)} ÷{' '}
+            {formatForeign(ex.totalForeign, currency)}
+            {times} = <strong>{formatRate(ex.weightedAverage, currency)}</strong>입니다.
+          </p>
+        </section>
+
+        <section>
+          <h3>은행 앱 숫자와 다를 수 있는 이유</h3>
+          <ul>
+            <li>
+              은행 앱에 보이는 고시 환율(매매기준율)은 수수료가 붙기 전의 기준값입니다. 실제로 외화를 살 때는
+              수수료가 더해진 환율이 적용됩니다.
+            </li>
+            <li>환율 우대(예: 우대율 90%)는 그 수수료의 일부를 깎아 주는 것이라, 우대율에 따라 실제 환율이 달라집니다.</li>
+            <li>트래블카드는 충전할 때 적용되는 환율과 수수료가 카드사마다 다릅니다.</li>
+          </ul>
+          <p>
+            이 서비스는 <strong>실제로 낸 원화와 실제로 받은 외화</strong>만으로 계산하므로, 수수료·우대가 이미
+            반영된 &lsquo;내가 실제로 바꾼 환율&rsquo;입니다. 차이가 크면 영수증이나 앱 거래 내역의 금액과 기록을
+            비교해 보고, 틀린 기록은 기록 목록의 [수정]으로 고쳐 주세요.
+          </p>
+        </section>
+      </div>
+    </details>
+  );
 }
