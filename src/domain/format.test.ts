@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { formatForeign, formatKrw, formatPercent, formatRate, rateParts } from './format';
+import {
+  describeData,
+  formatDateTime,
+  formatForeign,
+  formatKrw,
+  formatPercent,
+  formatRate,
+  rateParts,
+} from './format';
 
 describe('표시 형식', () => {
   it('금액은 천 단위 구분 기호를 쓴다', () => {
@@ -20,5 +28,18 @@ describe('표시 형식', () => {
     expect(formatPercent(66.666)).toBe('66.6%');
     expect(formatPercent(99.96)).toBe('99.9%');
     expect(formatPercent(120)).toBe('120%');
+  });
+
+  it('F-08 확인 창용 데이터 요약', () => {
+    expect(describeData({ goal: null, records: [] })).toBe('목표 없음 · 기록 0건');
+    const record = { id: 'a', date: '2026-11-01', krw: 16_000, foreign: 10.1, method: null, createdAt: '' };
+    expect(describeData({ goal: { currency: 'EUR', targetAmount: 3000 }, records: [record] })).toBe(
+      '목표 3,000.00유로 · 기록 1건',
+    );
+  });
+
+  it('내보낸 시각은 기기 시간대 YYYY-MM-DD HH:mm, 읽을 수 없으면 null', () => {
+    expect(formatDateTime(new Date(2026, 11, 3, 22, 5).toISOString())).toBe('2026-12-03 22:05');
+    expect(formatDateTime('not a date')).toBeNull();
   });
 });

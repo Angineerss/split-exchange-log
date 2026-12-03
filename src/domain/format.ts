@@ -4,7 +4,7 @@
  * - 환율: 소수 둘째 자리 + 단위 (원/100엔, 원/유로)
  */
 import { CURRENCIES } from './currency';
-import type { Currency } from './types';
+import type { AppData, Currency } from './types';
 
 const LOCALE = 'ko-KR';
 const integerFormat = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
@@ -55,4 +55,21 @@ export function formatRate(rate: number, currency: Currency): string {
 export function formatPercent(pct: number): string {
   const floored = Math.floor(pct * 10 + 1e-9) / 10;
   return `${percentFormat.format(floored)}%`;
+}
+
+/** 데이터 한 줄 요약 (F-08 덮어쓰기 확인 창). 예: "목표 100,000엔 · 기록 2건" */
+export function describeData(data: Pick<AppData, 'goal' | 'records'>): string {
+  const goalText =
+    data.goal === null
+      ? '목표 없음'
+      : `목표 ${formatForeign(data.goal.targetAmount, data.goal.currency)}`;
+  return `${goalText} · 기록 ${data.records.length}건`;
+}
+
+/** ISO 시각을 기기 시간대의 "YYYY-MM-DD HH:mm"으로. 읽을 수 없는 값이면 null */
+export function formatDateTime(iso: string): string | null {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }

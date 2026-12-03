@@ -12,7 +12,30 @@ describe('F-08 JSON 백업·불러오기', () => {
       exportedAt: '2026-12-03T09:00:00.000Z',
       version: 1,
     });
-    expect(parseBackupJson(json)).toEqual({ ok: true, data });
+    expect(parseBackupJson(json)).toEqual({
+      ok: true,
+      data,
+      exportedAt: '2026-12-03T09:00:00.000Z',
+    });
+  });
+
+  it('메모장 등이 붙인 BOM이 있어도 읽고, 내보낸 시각이 없으면 null', () => {
+    const text = '﻿{"version":1,"goal":null,"records":[]}';
+    expect(parseBackupJson(text)).toEqual({
+      ok: true,
+      data: { version: 1, goal: null, records: [] },
+      exportedAt: null,
+    });
+  });
+
+  it('빈 파일은 거부', () => {
+    expect(parseBackupJson('')).toEqual({ ok: false, error: 'JSON 파일이 아니거나 내용이 손상되었습니다.' });
+  });
+
+  it('기록 내용이 잘못된 파일은 몇 번째 기록이 문제인지 알려 준다', () => {
+    const text =
+      '{"app":"split-exchange-log","version":1,"goal":{"currency":"JPY","targetAmount":100000},"records":[{"id":"a","date":"2026-11-01","krw":100000,"foreign":0,"method":null,"createdAt":""}]}';
+    expect(parseBackupJson(text)).toEqual({ ok: false, error: '1번째 기록의 외화 금액이 올바르지 않습니다.' });
   });
 
   it('JSON이 아니면 거부', () => {

@@ -20,8 +20,10 @@ import { fr02SampleData } from './dev/sampleData';
 import { APP_STATE_LABELS, appReducer, deriveAppState, isCurrencyLocked } from './domain/appState';
 import type { AppAction } from './domain/appState';
 import { summarize } from './domain/calc';
+import { describeData } from './domain/format';
 import { createRecord } from './domain/records';
 import { emptyData } from './domain/types';
+import type { AppData } from './domain/types';
 import { canPersist, loadData, saveData } from './storage/localStore';
 
 export default function App() {
@@ -29,16 +31,29 @@ export default function App() {
   const [writable] = useState(() => initial.status !== 'unavailable' && canPersist());
   const [data, setData] = useState(initial.data);
   const [saveFailed, setSaveFailed] = useState(false);
+  /** 데이터를 통째로 바꾼 횟수. <main>의 key로 써서 열려 있던 수정 폼 등 화면 상태를 함께 초기화한다. */
+  const [revision, setRevision] = useState(0);
+  /** 화면 위쪽 안내 (예: 백업 불러오기 완료). 다음 동작 때 지운다. */
+  const [notice, setNotice] = useState<string | null>(null);
 
   /**
    * 모든 데이터 변경은 이 함수 하나를 거친다: 리듀서로 다음 데이터를 만들고 → 화면 갱신 → 바로 저장.
    * (사용자 동작마다 한 번만 저장하도록 이펙트 대신 이벤트 처리 안에서 저장한다.)
    */
   function dispatch(action: AppAction) {
+    setNotice(null);
     const next = appReducer(data, action);
     if (next === data) return;
     setData(next);
     setSaveFailed(!saveData(next).ok);
+    if (action.type === 'data/replace') setRevision((r) => r + 1);
+  }
+
+  /** F-08 불러오기 확정: 통째로 교체하고, 맨 위로 올려 바뀐 현황과 안내를 보여 준다. */
+  function importData(next: AppData) {
+    dispatch({ type: 'data/replace', data: next });
+    setNotice(`백업 파일을 불러왔습니다. ${describeData(next)}`);
+    window.scrollTo({ top: 0 });
   }
 
   const appState = deriveAppState(data);
@@ -59,13 +74,27 @@ export default function App() {
         unavailable={!writable || saveFailed}
         corruptedReason={initial.status === 'corrupted' ? initial.reason : null}
       />
+      {/* 안내 영역은 항상 두고 내용만 바꿔야 화면 읽기 프로그램이 새 안내를 읽어 준다 */}
+      <div role="status">{notice && <p className="app-notice">{notice}</p>}</div>
 
-      <main className="app-main">
+      <main className="app-main" key={revision}>
         {goal === null ? (
-          <GoalSetup goal={null} currencyLocked={false} onSave={(g) => dispatch({ type: 'goal/set', goal: g })} />
+          <>
+            <GoalSetup
+              key="goal-create"
+              goal={null}
+              currencyLocked={false}
+              onSave={(g) => dispatch({ type: 'goal/set', goal: g })}
+            />
+            {/* F-08: 새 기기 등 목표가 없는 상태에서도 백업을 불러올 수 있게 */}
+            <section className="panel" aria-label="백업 불러오기">
+              <BackupBar data={data} onImport={importData} />
+            </section>
+          </>
         ) : (
           <>
             <GoalSetup
+              key="goal-view"
               goal={goal}
               currencyLocked={isCurrencyLocked(data)}
               onSave={(g) => dispatch({ type: 'goal/set', goal: g })}
@@ -91,8 +120,7 @@ export default function App() {
                 currency={goal.currency}
                 onSubmit={(value) => dispatch({ type: 'record/add', record: createRecord(value) })}
               />
-              {/* TODO(F-08) 백업·복원: <BackupBar data={data} onImport={(d) => dispatch({ type: 'data/replace', data: d })} /> */}
-              <BackupBar />
+              <BackupBar data={data} onImport={importData} />
             </section>
 
             {data.records.length > 0 && (
