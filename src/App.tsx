@@ -35,6 +35,8 @@ export default function App() {
   const [revision, setRevision] = useState(0);
   /** 화면 위쪽 안내 (예: 백업 불러오기 완료). 다음 동작 때 지운다. */
   const [notice, setNotice] = useState<string | null>(null);
+  /** 목록에서 수정·삭제한 횟수. 추가 폼의 지난 저장 안내를 지우는 데 쓴다. */
+  const [listChangeCount, setListChangeCount] = useState(0);
 
   /**
    * 모든 데이터 변경은 이 함수 하나를 거친다: 리듀서로 다음 데이터를 만들고 → 화면 갱신 → 바로 저장.
@@ -121,6 +123,7 @@ export default function App() {
               <RecordForm
                 currency={goal.currency}
                 onSubmit={(value) => dispatch({ type: 'record/add', record: createRecord(value) })}
+                noticeResetKey={listChangeCount}
               />
               <BackupBar data={data} onImport={importData} />
             </section>
@@ -133,8 +136,14 @@ export default function App() {
                 <RecordList
                   records={data.records}
                   currency={goal.currency}
-                  onUpdate={(record) => dispatch({ type: 'record/update', record })}
-                  onDelete={(id) => dispatch({ type: 'record/delete', id })}
+                  onUpdate={(record) => {
+                    dispatch({ type: 'record/update', record });
+                    setListChangeCount((n) => n + 1);
+                  }}
+                  onDelete={(id) => {
+                    dispatch({ type: 'record/delete', id });
+                    setListChangeCount((n) => n + 1);
+                  }}
                 />
               </section>
             )}

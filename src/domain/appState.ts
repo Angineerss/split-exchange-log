@@ -43,9 +43,9 @@ export type AppAction =
   | { type: 'goal/set'; goal: Goal }
   /** F-02 기록 추가 */
   | { type: 'record/add'; record: ExchangeRecord }
-  /** F-07 기록 수정 (1순위, 화면은 아직 없음) */
+  /** F-07 기록 수정 */
   | { type: 'record/update'; record: ExchangeRecord }
-  /** F-07 기록 삭제 (1순위, 화면은 아직 없음) */
+  /** F-07 기록 삭제 */
   | { type: 'record/delete'; id: string }
   /** 데이터 통째 교체: F-08 불러오기, 예시 데이터, 전체 초기화 */
   | { type: 'data/replace'; data: AppData };

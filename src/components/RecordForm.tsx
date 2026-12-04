@@ -33,6 +33,12 @@ interface RecordFormProps {
   heading?: string;
   submitLabel?: string;
   onCancel?: () => void;
+  /**
+   * 추가 폼 전용: 목록에서 기록을 수정·삭제할 때마다 값이 바뀐다.
+   * 바뀌면 이 폼의 저장 안내("~ 기록을 저장했습니다", F-13 경고)를 지운다.
+   * 이미 고친 기록에 대한 경고가 남아 헷갈리지 않게 하려는 것 (12/04 시험에서 발견).
+   */
+  noticeResetKey?: number;
 }
 
 const FIELD_ORDER: RecordField[] = ['date', 'krw', 'foreign'];
@@ -44,6 +50,7 @@ export default function RecordForm({
   heading,
   submitLabel = '기록 저장',
   onCancel,
+  noticeResetKey = 0,
 }: RecordFormProps) {
   const isEdit = initial !== undefined;
   const id = useId();
@@ -55,6 +62,14 @@ export default function RecordForm({
   const [savedMessage, setSavedMessage] = useState('');
   /** 저장은 됐지만 F-13 경고가 붙은 경우 (안내 색을 바꾼다) */
   const [savedWarn, setSavedWarn] = useState(false);
+  // 목록에서 수정·삭제가 일어나면(noticeResetKey 변경) 저장 안내를 지운다.
+  // 이펙트 대신 렌더 중에 이전 값과 비교하는 React 권장 방식을 쓴다.
+  const [seenResetKey, setSeenResetKey] = useState(noticeResetKey);
+  if (seenResetKey !== noticeResetKey) {
+    setSeenResetKey(noticeResetKey);
+    setSavedMessage('');
+    setSavedWarn(false);
+  }
   const headingRef = useRef<HTMLParagraphElement>(null);
   const refs = {
     date: useRef<HTMLInputElement>(null),
