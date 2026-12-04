@@ -82,43 +82,49 @@ export default function BackupBar({ data, onImport }: BackupBarProps) {
   const exportedAtText = pending?.exportedAt ? formatDateTime(pending.exportedAt) : null;
 
   return (
-    <div className="backup-bar" role="group" aria-labelledby={`${id}-title`}>
-      <p id={`${id}-title`} className="backup-bar__title">
-        백업·복원
+    <section className="glass panel" aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`} className="panel__title">
+        {canExport ? '백업' : '백업 불러오기'}
+      </h2>
+      <p className="panel__lead">
+        {canExport
+          ? '기록은 이 브라우저에만 있어요. 기기를 바꾸기 전에 파일로 저장하세요.'
+          : '다른 기기에서 내보낸 JSON 백업 파일이 있으면 불러와서 이어 쓸 수 있어요.'}
       </p>
 
-      {canExport && (
-        <div className="backup-bar__row">
-          <button type="button" className="button button--secondary" onClick={() => exportFile('json')}>
-            JSON 내보내기
+      <div className="backup-buttons">
+        {canExport && (
+          <button type="button" className="button button--secondary button--block" onClick={() => exportFile('json')}>
+            JSON으로 내보내기
           </button>
+        )}
+
+        {/* label 안에 파일 입력을 넣으면 버튼처럼 눌러도 기기 파일 선택 창이 열린다 (자바스크립트 click 불필요) */}
+        <label className="button button--secondary button--block file-button">
+          <input
+            type="file"
+            accept=".json,application/json"
+            className="visually-hidden"
+            onChange={handleFileChange}
+          />
+          JSON 불러오기
+        </label>
+
+        {canExport && (
           <button
             type="button"
-            className="button button--secondary"
+            className="button button--secondary button--block"
             disabled={data.records.length === 0}
             onClick={() => exportFile('csv')}
           >
-            CSV 내보내기
+            CSV 내려받기
           </button>
-        </div>
+        )}
+      </div>
+
+      {canExport && (
+        <p className="hint">JSON은 다시 불러올 수 있는 백업이고, CSV는 엑셀에서 보는 사본이에요(불러오기 불가).</p>
       )}
-
-      {/* label 안에 파일 입력을 넣으면 버튼처럼 눌러도 기기 파일 선택 창이 열린다 (자바스크립트 click 불필요) */}
-      <label className="button button--secondary button--block file-button">
-        <input
-          type="file"
-          accept=".json,application/json"
-          className="visually-hidden"
-          onChange={handleFileChange}
-        />
-        JSON 불러오기
-      </label>
-
-      <p className="backup-bar__hint">
-        {canExport
-          ? 'JSON은 다른 기기에서도 다시 불러올 수 있는 백업이고, CSV는 엑셀에서 보는 사본입니다(불러오기 불가).'
-          : '다른 기기에서 내보낸 JSON 백업 파일이 있으면 불러와서 이어 쓸 수 있습니다.'}
-      </p>
 
       {error && (
         <p className="field__error" role="alert">
@@ -147,12 +153,12 @@ export default function BackupBar({ data, onImport }: BackupBarProps) {
               {exportedAtText && ` (${exportedAtText} 내보냄)`}
             </p>
             <p>
-              지금 기록({describeData(data)})은 사라지고 되돌릴 수 없습니다. 필요하면 먼저 [JSON 내보내기]로
+              지금 기록({describeData(data)})은 사라지고 되돌릴 수 없습니다. 필요하면 먼저 [JSON으로 내보내기]로
               지금 기록을 백업해 두세요.
             </p>
           </>
         )}
       </ConfirmDialog>
-    </div>
+    </section>
   );
 }

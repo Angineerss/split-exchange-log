@@ -1,6 +1,6 @@
 /**
  * F-09 "은행 앱과 왜 다른가요?" 펼침 (요청서 BR-03 위험·미결: 계산 근거를 보여 줄지 / 피드백 반영).
- * 요약 카드 바로 아래에 접어 둔다. <details>라 자바스크립트 없이도 열리고 닫힌다.
+ * 설정 탭에 접어 둔다(제목 아래 한 줄 요약은 항상 보임). <details>라 자바스크립트 없이도 열리고 닫힌다.
  *
  * 1. 이 서비스의 계산식 (기록이 있으면 내 숫자를 넣은 식도)
  * 2. 간단한 예시: 단순평균과 가중평균이 왜 다른가
@@ -23,8 +23,16 @@ export default function FormulaDetails({ currency, summary }: FormulaDetailsProp
   const ex = formulaExample(currency);
 
   return (
-    <details className="formula-details">
-      <summary>은행 앱과 왜 다른가요?</summary>
+    <details className="glass formula-details">
+      <summary>
+        <span className="formula-details__head">
+          <span className="panel__title">은행 앱과 왜 다른가요?</span>
+          <span className="hint">평균 환율 = 투입 원화 ÷ 누적 외화. 수수료·우대율이 반영된 실제 값이에요.</span>
+        </span>
+        <span className="formula-details__chevron" aria-hidden="true">
+          ›
+        </span>
+      </summary>
       <div className="formula-details__body">
         <section>
           <h3>이 서비스의 계산식</h3>

@@ -1,5 +1,5 @@
 /**
- * F-11 수단별 보유 외화: 카드 / 현금 / 계좌 / 미분류로 나눠 금액과 비중을 보여 준다.
+ * F-11 보유 형태별 외화: 카드 / 현금 / 계좌 / 미분류로 나눠 금액과 비중을 막대로 보여 준다.
  * F-10 태그 기준이 "보유 형태"라서, 이 표는 "지금 외화를 어떤 형태로 얼마나 들고 있나"가 된다.
  * 가중평균 환율은 수단별로 나누지 않고 항상 전체 기록으로 계산한다(요약 카드 그대로).
  */
@@ -23,10 +23,12 @@ export default function MethodBreakdown({ records, currency }: MethodBreakdownPr
   const onlyUnclassified = rows.length === 1 && rows[0].key === 'unclassified';
 
   return (
-    <div className="method-breakdown">
-      <p className="method-breakdown__title">보유 형태별 외화</p>
+    <section className="glass panel method-breakdown" aria-labelledby="method-breakdown-title">
+      <h2 id="method-breakdown-title" className="panel__title">
+        보유 형태
+      </h2>
       {onlyUnclassified ? (
-        <p className="method-breakdown__hint">
+        <p className="hint">
           기록에 환전 수단(카드·현금·계좌)을 고르면 어떤 형태로 얼마나 들고 있는지 나눠 보여 줍니다.
         </p>
       ) : (
@@ -37,14 +39,14 @@ export default function MethodBreakdown({ records, currency }: MethodBreakdownPr
               <span className="method-row__bar" aria-hidden="true">
                 <span style={{ width: `${row.sharePct}%` }} />
               </span>
-              <span className="method-row__amount">
-                {formatForeign(row.amount, currency)}
-                <span className="method-row__share"> {formatPercent(row.sharePct)}</span>
+              <span className="method-row__value">
+                <span className="method-row__amount">{formatForeign(row.amount, currency)}</span>
+                <span className="method-row__share">{formatPercent(row.sharePct)}</span>
               </span>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </section>
   );
 }
