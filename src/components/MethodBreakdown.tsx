@@ -1,5 +1,6 @@
 /**
- * F-11 보유 형태별 외화: 카드 / 현금 / 계좌 / 미분류로 나눠 금액과 비중을 막대로 보여 준다.
+ * F-11 보유 형태별 외화: 카드 / 현금 / 계좌 / 미분류로 나눠 비중을 한 줄 막대로, 금액·비중을 범례(2열)로 보여 준다.
+ * (형태마다 막대를 한 줄씩 그리던 방식은 현황 탭이 한 화면에 들어가지 않아 바꿨다.)
  * F-10 태그 기준이 "보유 형태"라서, 이 표는 "지금 외화를 어떤 형태로 얼마나 들고 있나"가 된다.
  * 가중평균 환율은 수단별로 나누지 않고 항상 전체 기록으로 계산한다(요약 카드 그대로).
  */
@@ -24,28 +25,37 @@ export default function MethodBreakdown({ records, currency }: MethodBreakdownPr
 
   return (
     <section className="glass panel method-breakdown" aria-labelledby="method-breakdown-title">
-      <h2 id="method-breakdown-title" className="panel__title">
+      <h2 id="method-breakdown-title" className="panel__title panel__title--small">
         보유 형태
       </h2>
       {onlyUnclassified ? (
-        <p className="hint">
-          기록에 환전 수단(카드·현금·계좌)을 고르면 어떤 형태로 얼마나 들고 있는지 나눠 보여 줍니다.
-        </p>
+        <p className="hint">기록에 보유 형태(카드·현금·계좌)를 고르면 나눠서 보여 줘요.</p>
       ) : (
-        <ul className="method-breakdown__list">
-          {rows.map((row) => (
-            <li key={row.key} className={`method-row method-row--${row.key}`}>
-              <span className="method-row__label">{labelOf(row.key)}</span>
-              <span className="method-row__bar" aria-hidden="true">
-                <span style={{ width: `${row.sharePct}%` }} />
-              </span>
-              <span className="method-row__value">
-                <span className="method-row__amount">{formatForeign(row.amount, currency)}</span>
-                <span className="method-row__share">{formatPercent(row.sharePct)}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <>
+          {/* 한 줄 막대를 비중대로 나눠 칠한다. 숫자는 아래 범례에 모두 있으므로 막대는 장식으로 둔다 */}
+          <span className="stack-bar" aria-hidden="true">
+            {rows.map((row) => (
+              <span
+                key={row.key}
+                className={`stack-bar__seg stack-bar__seg--${row.key}`}
+                style={{ flexGrow: row.sharePct }}
+              />
+            ))}
+          </span>
+          <ul className="method-legend">
+            {rows.map((row) => (
+              <li key={row.key} className="method-legend__item">
+                <span className={`method-legend__dot stack-bar__seg--${row.key}`} aria-hidden="true" />
+                {/* 칸이 좁으면(유로 소수점 금액 등) 금액만 이름 아래 줄로 내려가고 비중은 오른쪽에 남는다 */}
+                <span className="method-legend__name">
+                  <span className="method-legend__label">{labelOf(row.key)}</span>
+                  <span className="method-legend__amount">{formatForeign(row.amount, currency)}</span>
+                </span>
+                <span className="method-legend__share">{formatPercent(row.sharePct)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );
