@@ -1,6 +1,8 @@
 /*
  * 토스 스타일 리퀴드 글라스 (Figma "· 토스 스타일" 프레임 기준).
  * - 모바일 우선, 기준 폭 402px에서 가로 스크롤 없음 (F-06 / NFR-02)
+ * - 탭마다 한 화면: 아이폰 Safari에서 보이는 393×659(주소창 포함)에 세로 스크롤 없이 들어간다.
+ *   .app을 화면 높이(100dvh)에 고정하고 내용(.app-main)이 남은 높이를 나눠 쓴다. 기록 탭은 목록 안에서만 스크롤.
  * - 외부 폰트·CDN 없음: Pretendard가 기기에 설치돼 있으면 쓰고, 아니면 시스템 폰트 (NFR-01 외부 요청 0건)
  * - backdrop-filter를 못 쓰는 브라우저는 불투명 흰 배경으로 대체 (글자 대비 유지)
  */
@@ -34,6 +36,9 @@
   /* 하단 탭 바: 폭 300, 화면 아래에서 34px(아이폰 홈 표시줄 영역). 홈 표시줄이 없으면 16px */
   --tabbar-bottom: max(16px, env(safe-area-inset-bottom));
   --tabbar-height: 64px;
+  /* 탭 바 위쪽 끝 (내용·토스트가 이 위에 놓인다) */
+  --tabbar-top: calc(var(--tabbar-bottom) + var(--tabbar-height));
+  --gap: 10px;
 
   font-family:
     Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', '맑은 고딕',
@@ -128,27 +133,62 @@ button {
   width: 100%;
   max-width: 560px;
   margin: 0 auto;
-  padding: 24px 16px calc(var(--tabbar-bottom) + var(--tabbar-height) + 28px);
+  /* 화면 높이에 고정: 문서는 스크롤되지 않고 .app-main이 남은 높이를 채운다 */
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: max(12px, env(safe-area-inset-top)) 16px calc(var(--tabbar-top) + 12px);
 }
 
+/* 목표 미설정(첫 화면)은 폼이 길어 예전처럼 페이지가 스크롤되게 둔다 */
 .app[data-tabs='off'] {
-  padding-bottom: 40px;
+  height: auto;
+  min-height: 100dvh;
+  padding-bottom: calc(40px + env(safe-area-inset-bottom));
 }
 
 .app-main {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--gap);
+  /* 아이폰 SE처럼 아주 작은 화면이나 경고 원문을 펼쳤을 때만 쓰이는 안전장치 */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* 카드 그림자가 잘리지 않게 좌우로 살짝 넓혀 둔다 */
+  margin: 0 -8px;
+  padding: 0 8px 4px;
+}
+
+.app[data-tabs='off'] .app-main {
+  flex: none;
+  overflow: visible;
+}
+
+.app-main > * {
+  flex-shrink: 0;
+}
+
+/* 경고 문구는 각 탭 맨 아래(탭 바 바로 위)에 붙인다 */
+.app-main > .warning-banner {
+  margin-top: auto;
+}
+
+.app-main > .dev-tools {
+  margin-top: -4px;
 }
 
 .page-header {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 16px 0 4px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-height: 44px;
+  padding: 4px 0 2px;
 }
 
-.page-header__eyebrow {
+.page-header__meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -158,8 +198,12 @@ button {
   color: var(--text-sub);
 }
 
+.page-header__action {
+  margin-left: auto;
+}
+
 .page-header__title {
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.25;
@@ -189,16 +233,20 @@ button {
 }
 
 .panel {
-  padding: 20px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 
 .panel__title {
   font-size: 1.0625rem;
   font-weight: 700;
+}
+
+.panel__title--small {
+  font-size: 0.9375rem;
 }
 
 .panel__lead {
@@ -213,21 +261,68 @@ button {
   word-break: keep-all;
 }
 
-/* ───────── 안내 (저장 결과·불러오기 결과) ───────── */
+/* ───────── 토스트 (저장 결과·불러오기 결과) ───────── */
 
-.app-notice {
-  padding: 12px 16px;
-  border-radius: 16px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  word-break: keep-all;
-  background: var(--ok-soft);
-  color: var(--ok);
+.toast-region {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tabbar-top) + 12px);
+  transform: translateX(-50%);
+  z-index: 40;
+  width: min(528px, calc(100% - 32px));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
 }
 
-.app-notice--warn {
-  background: var(--warn-soft);
+.app[data-tabs='off'] .toast-region {
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+.toast {
+  pointer-events: auto;
+  max-width: 100%;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 18px;
+  background: rgba(25, 31, 40, 0.88);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: left;
+  word-break: keep-all;
+  box-shadow: 0 10px 30px rgba(25, 31, 40, 0.25);
+  cursor: pointer;
+  animation: toast-in 0.18s ease-out;
+}
+
+.toast::before {
+  content: '✓ ';
+  color: #6fe0a8;
+}
+
+.toast--warn {
+  background: #fff4e0;
   color: var(--warn-text);
+  border: 1px solid rgba(232, 160, 50, 0.45);
+}
+
+.toast--warn::before {
+  content: '';
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
 }
 
 .storage-notice {
@@ -243,10 +338,10 @@ button {
   margin-bottom: 12px;
 }
 
-/* ───────── 경고 문구 (F-05) ───────── */
+/* ───────── 경고 문구 (F-05): 한 줄 요약, 누르면 원문 ───────── */
 
 .warning-banner {
-  padding: 12px 16px;
+  padding: 0 6px 0 14px;
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.85);
   border: 1px solid rgba(232, 160, 50, 0.35);
@@ -258,25 +353,79 @@ button {
   overflow-wrap: anywhere;
 }
 
-.warning-banner__link {
-  margin-top: 6px;
+.warning-banner__row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.warning-banner__toggle {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 0;
   border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.warning-banner__chevron {
+  font-size: 1rem;
+  line-height: 1;
+  transform: rotate(90deg);
+  transition: transform 0.15s;
+}
+
+.warning-banner__toggle[aria-expanded='true'] .warning-banner__chevron {
+  transform: rotate(-90deg);
+}
+
+.warning-banner__toggle:focus-visible,
+.warning-banner__link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.warning-banner__link {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
   background: none;
   font-size: 0.8125rem;
   font-weight: 700;
   color: var(--accent);
   cursor: pointer;
-  min-height: 32px;
+  white-space: nowrap;
+}
+
+.warning-banner__full {
+  padding: 0 8px 12px 0;
 }
 
 /* ───────── 현황: 누적 외화 (F-03) ───────── */
 
 .hero {
-  padding: 22px 22px 20px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+}
+
+.hero__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .hero__label {
@@ -290,10 +439,10 @@ button {
   align-items: baseline;
   flex-wrap: wrap;
   column-gap: 4px;
-  font-size: 2.5rem;
+  font-size: 2.25rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  line-height: 1.15;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -337,8 +486,20 @@ button {
   display: flex;
   align-items: center;
   gap: 6px;
+  color: var(--accent);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+[data-state='goal_reached'] .hero__pct {
+  color: var(--ok);
+}
+
+.hero__remaining {
   color: var(--text);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .badge {
@@ -355,24 +516,20 @@ button {
 }
 
 .hero__reached {
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: var(--ok-soft);
   color: var(--ok);
-  font-size: 0.875rem;
   font-weight: 700;
 }
 
-/* 요약 카드 2×2 */
+/* 요약 카드 1×2 (가중평균 환율 · 투입 원화) */
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--gap);
 }
 
 .card {
   min-width: 0;
-  padding: 16px 18px;
+  padding: 14px 16px;
   border-radius: var(--radius-card);
   display: flex;
   flex-direction: column;
@@ -433,69 +590,93 @@ button {
   word-break: keep-all;
 }
 
-/* ───────── 보유 형태 (F-11) ───────── */
+/* ───────── 보유 형태 (F-11): 한 줄 막대 + 2열 범례 ───────── */
 
-.method-breakdown__list {
+.stack-bar {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.method-row {
-  display: grid;
-  /* 오른쪽 금액·비중 칸 폭을 고정해 행마다 막대 길이의 기준이 같도록 한다 */
-  grid-template-columns: 2.6em minmax(0, 1fr) 8.6em;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.9375rem;
-}
-
-.method-row__label {
-  font-weight: 600;
-}
-
-.method-row__bar {
-  height: 8px;
+  gap: 2px;
+  height: 10px;
   border-radius: 999px;
-  background: rgba(25, 31, 40, 0.06);
   overflow: hidden;
+  background: rgba(25, 31, 40, 0.06);
 }
 
-.method-row__bar > span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
+.stack-bar__seg {
+  flex-basis: 0;
+  min-width: 4px;
+}
+
+.stack-bar__seg--travel_card {
   background: var(--accent);
 }
 
-.method-row--unclassified .method-row__bar > span {
+.stack-bar__seg--bank_cash {
+  background: #6f9bff;
+}
+
+.stack-bar__seg--account {
+  background: #b0c8ff;
+}
+
+.stack-bar__seg--unclassified {
   background: #a7b0bc;
 }
 
-.method-row__value {
+.method-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 14px;
+}
+
+.method-legend__item {
   display: flex;
   align-items: baseline;
-  justify-content: flex-end;
   gap: 6px;
-  white-space: nowrap;
+  min-width: 0;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
 
-.method-row__amount {
-  font-size: 0.75rem;
+.method-legend__dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+
+.method-legend__name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 6px;
+}
+
+.method-legend__label {
+  font-weight: 700;
+}
+
+.method-legend__amount {
   color: var(--text-sub);
 }
 
-.method-row__share {
-  min-width: 3.2em;
-  text-align: right;
+.method-legend__share {
+  flex-shrink: 0;
   font-weight: 700;
 }
 
 /* ───────── 기록 목록 (F-04) ───────── */
 
 .record-list {
-  padding: 6px;
+  padding: 4px;
+}
+
+/* 기록이 많으면 이 칸 안에서만 스크롤된다 (적으면 내용 높이만큼만) */
+.app-main > .record-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .record-list > li + li {
@@ -504,10 +685,10 @@ button {
 
 .record-row {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 8px;
   width: 100%;
-  padding: 14px 14px;
+  padding: 10px 8px 10px 12px;
   border: 0;
   border-radius: 20px;
   background: transparent;
@@ -524,13 +705,27 @@ button {
   outline-offset: -2px;
 }
 
-.record-row__top,
-.record-row__bottom {
+.record-row__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.record-row__line {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.record-row__chevron {
+  flex-shrink: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #a7b0bc;
 }
 
 .record-row__date {
@@ -554,14 +749,14 @@ button {
 }
 
 .record-row__foreign {
-  font-size: 1.25rem;
+  font-size: 1.0625rem;
   font-weight: 800;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
 
 .record-row__krw {
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   color: var(--text-sub);
   font-variant-numeric: tabular-nums;
 }
@@ -591,35 +786,6 @@ button {
   background: rgba(25, 31, 40, 0.05);
   color: var(--text-sub);
   font-weight: 500;
-}
-
-/* 떠 있는 "＋ 환전 기록 추가" */
-.fab {
-  position: fixed;
-  left: 50%;
-  bottom: calc(var(--tabbar-bottom) + var(--tabbar-height) + 14px);
-  transform: translateX(-50%);
-  z-index: 20;
-  min-height: 48px;
-  padding: 0 22px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 1rem;
-  font-weight: 700;
-  box-shadow: var(--accent-shadow);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.fab:focus-visible {
-  outline: 3px solid rgba(41, 101, 249, 0.35);
-  outline-offset: 2px;
-}
-
-.app[data-tab='records'] {
-  padding-bottom: calc(var(--tabbar-bottom) + var(--tabbar-height) + 90px);
 }
 
 /* ───────── 하단 탭 바 ───────── */
@@ -929,6 +1095,15 @@ fieldset:disabled .segmented__option span {
   font-size: 0.9375rem;
 }
 
+.button--header {
+  min-height: 40px;
+  padding: 0 16px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.9375rem;
+  box-shadow: var(--accent-shadow);
+}
+
 .button--small {
   min-height: 36px;
   padding: 0 14px;
@@ -950,33 +1125,49 @@ fieldset:disabled .segmented__option span {
   outline-offset: 2px;
 }
 
-/* ───────── 설정: 목표 (F-01) ───────── */
+/* ───────── 설정: 목표 (F-01) 한 줄 ───────── */
 
-.goal-summary {
-  display: flex;
-  align-items: baseline;
+.goal-row {
+  flex-direction: row;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 
-.goal-summary__currency {
+.goal-row__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.goal-row__title {
+  font-size: 0.875rem;
+  font-weight: 600;
   color: var(--text-sub);
-  font-size: 0.9375rem;
 }
 
-.goal-summary__amount {
-  font-size: 1.375rem;
+.goal-row__amount {
+  font-size: 1.25rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 /* ───────── 설정: 백업 (F-08) ───────── */
 
+/* 버튼 셋(JSON 내보내기·불러오기·CSV)을 한 줄에. 좁으면 글자가 두 줄로 접힌다 */
 .backup-buttons {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+}
+
+.backup-buttons > .button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 8px;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  word-break: keep-all;
 }
 
 .file-button {
@@ -1012,50 +1203,43 @@ fieldset:disabled .segmented__option span {
   border: 0;
 }
 
-/* ───────── 설정: 은행 앱과 왜 다른가요? (F-09) ───────── */
+/* ───────── 설정: 은행 앱과 왜 다른가요? (F-09) 한 줄 → 바텀 시트 ───────── */
 
-.formula-details > summary {
+.formula-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 20px;
-  list-style: none;
+  width: 100%;
+  padding: 14px 18px;
+  color: var(--text);
+  text-align: left;
   cursor: pointer;
 }
 
-.formula-details > summary::-webkit-details-marker {
-  display: none;
-}
-
-.formula-details > summary:focus-visible {
+.formula-row:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
-  border-radius: var(--radius-panel);
 }
 
-.formula-details__head {
+.formula-row__head {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
 }
 
-.formula-details__chevron {
+.formula-row__chevron {
   flex-shrink: 0;
   font-size: 1.25rem;
   font-weight: 700;
-  transition: transform 0.15s;
-}
-
-.formula-details[open] .formula-details__chevron {
-  transform: rotate(90deg);
+  color: #a7b0bc;
 }
 
 .formula-details__body {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 0 20px 20px;
   font-size: 0.875rem;
   line-height: 1.6;
   word-break: keep-all;
@@ -1142,6 +1326,13 @@ fieldset:disabled .segmented__option span {
   flex: 0 0 auto;
 }
 
+/* 목표 수정·계산식 시트: 제목과 본문 사이 간격 */
+.sheet__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 /* ───────── 확인 창 (F-07 삭제, F-08 덮어쓰기) ───────── */
 
 .confirm-dialog {
@@ -1210,4 +1401,42 @@ fieldset:disabled .segmented__option span {
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
+}
+
+/* ───────── 작은 화면 (아이폰 SE 등, 보이는 높이 600px 이하) ───────── */
+
+@media (max-height: 600px) {
+  :root {
+    --gap: 8px;
+  }
+
+  .page-header__title {
+    font-size: 1.375rem;
+  }
+
+  .hero {
+    padding: 12px 16px;
+    gap: 6px;
+  }
+
+  .hero__amount {
+    font-size: 1.875rem;
+  }
+
+  .card {
+    padding: 10px 14px;
+  }
+
+  .card__number {
+    font-size: 1.1875rem;
+  }
+
+  .panel {
+    padding: 12px 16px;
+    gap: 8px;
+  }
+
+  .formula-row {
+    padding: 12px 16px;
+  }
 }

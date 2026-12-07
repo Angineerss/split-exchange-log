@@ -1,5 +1,5 @@
 /**
- * F-08 백업·복원. 입력 화면(기록 저장 버튼 바로 아래)에 두어 바로 보이게 한다.
+ * F-08 백업·복원. 설정 탭에 두고, 버튼 셋을 한 줄에 놓아 설정 탭이 한 화면에 들어가게 한다.
  * 목표 미설정 상태(새 기기 등)에서도 불러오기만은 할 수 있게 목표 설정 폼 아래에도 둔다.
  *
  * - [JSON 내보내기] 다시 불러올 수 있는 백업 (저장 형식 그대로 + 내보낸 시각)
@@ -88,19 +88,19 @@ export default function BackupBar({ data, onImport }: BackupBarProps) {
       </h2>
       <p className="panel__lead">
         {canExport
-          ? '기록은 이 브라우저에만 있어요. 기기를 바꾸기 전에 파일로 저장하세요.'
+          ? '기기를 바꾸기 전에 파일로 저장해 두세요.'
           : '다른 기기에서 내보낸 JSON 백업 파일이 있으면 불러와서 이어 쓸 수 있어요.'}
       </p>
 
       <div className="backup-buttons">
         {canExport && (
-          <button type="button" className="button button--secondary button--block" onClick={() => exportFile('json')}>
-            JSON으로 내보내기
+          <button type="button" className="button button--secondary" onClick={() => exportFile('json')}>
+            JSON 내보내기
           </button>
         )}
 
         {/* label 안에 파일 입력을 넣으면 버튼처럼 눌러도 기기 파일 선택 창이 열린다 (자바스크립트 click 불필요) */}
-        <label className="button button--secondary button--block file-button">
+        <label className="button button--secondary file-button">
           <input
             type="file"
             accept=".json,application/json"
@@ -113,7 +113,7 @@ export default function BackupBar({ data, onImport }: BackupBarProps) {
         {canExport && (
           <button
             type="button"
-            className="button button--secondary button--block"
+            className="button button--secondary"
             disabled={data.records.length === 0}
             onClick={() => exportFile('csv')}
           >
@@ -123,7 +123,7 @@ export default function BackupBar({ data, onImport }: BackupBarProps) {
       </div>
 
       {canExport && (
-        <p className="hint">JSON은 다시 불러올 수 있는 백업이고, CSV는 엑셀에서 보는 사본이에요(불러오기 불가).</p>
+        <p className="hint">CSV는 엑셀용 사본이에요(불러오기 불가).</p>
       )}
 
       {error && (
@@ -153,7 +153,7 @@ export default function BackupBar({ data, onImport }: BackupBarProps) {
               {exportedAtText && ` (${exportedAtText} 내보냄)`}
             </p>
             <p>
-              지금 기록({describeData(data)})은 사라지고 되돌릴 수 없습니다. 필요하면 먼저 [JSON으로 내보내기]로
+              지금 기록({describeData(data)})은 사라지고 되돌릴 수 없습니다. 필요하면 먼저 [JSON 내보내기]로
               지금 기록을 백업해 두세요.
             </p>
           </>

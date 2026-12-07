@@ -1,7 +1,8 @@
 /**
  * F-01 목표 설정 (BR-01).
  * - 목표가 없으면 설정 폼을 바로 보여 준다(상태: 목표 미설정, 탭 바 없음).
- * - 목표가 있으면(설정 탭) 통화·목표 금액 요약 + [목표 수정]. 누르면 같은 카드 안에서 수정 폼이 열린다.
+ * - 목표가 있으면(설정 탭) 통화·목표 금액 한 줄 요약 + [수정]. 누르면 바텀 시트에서 수정 폼이 열린다
+ *   (설정 탭이 한 화면에 들어가도록 카드 안에서 펼치지 않는다).
  * - 기록이 1건이라도 있으면 통화를 잠그고 목표 금액만 바꿀 수 있다.
  */
 import { useId, useState } from 'react';
@@ -11,6 +12,7 @@ import { formatForeign } from '../domain/format';
 import type { Goal } from '../domain/types';
 import { validateGoalInput } from '../domain/validate';
 import type { FieldErrors, GoalField } from '../domain/validate';
+import BottomSheet from './BottomSheet';
 
 interface GoalSetupProps {
   goal: Goal | null;
@@ -23,39 +25,51 @@ const LOCK_HINT = '기록이 있어 통화는 바꿀 수 없고 금액만 수정
 
 export default function GoalSetup({ goal, currencyLocked, onSave }: GoalSetupProps) {
   const id = useId();
-  const [editing, setEditing] = useState(goal === null);
   const titleId = `${id}-title`;
+  const sheetHeadingId = `${id}-sheet-heading`;
+  const [editing, setEditing] = useState(false);
 
+  // 목표 미설정: 카드 안에 설정 폼을 바로 펼친다 (탭 바 없는 첫 화면)
+  if (goal === null) {
+    return (
+      <section className="glass panel" aria-labelledby={titleId}>
+        <h2 id={titleId} className="panel__title">
+          목표 설정
+        </h2>
+        <GoalForm goal={null} currencyLocked={false} onSave={onSave} onCancel={null} />
+      </section>
+    );
+  }
+
+  // 설정 탭: 한 줄 요약 + [수정]. 수정 폼은 바텀 시트로 연다(기록 추가·수정과 같은 방식).
   return (
-    <section className="glass panel" aria-labelledby={titleId}>
-      <h2 id={titleId} className="panel__title">
-        {goal === null ? '목표 설정' : '목표'}
-      </h2>
+    <section className="glass panel goal-row" aria-labelledby={titleId}>
+      <div className="goal-row__text">
+        <h2 id={titleId} className="goal-row__title">
+          목표 · {CURRENCIES[goal.currency].name} ({goal.currency})
+        </h2>
+        <p className="goal-row__amount">{formatForeign(goal.targetAmount, goal.currency)}</p>
+      </div>
+      <button type="button" className="button button--small" onClick={() => setEditing(true)}>
+        수정
+      </button>
 
-      {goal !== null && !editing ? (
-        <>
-          <div className="goal-summary">
-            <span className="goal-summary__currency">
-              {CURRENCIES[goal.currency].name} ({goal.currency})
-            </span>
-            <span className="goal-summary__amount">{formatForeign(goal.targetAmount, goal.currency)}</span>
-          </div>
-          <button type="button" className="button button--secondary button--block" onClick={() => setEditing(true)}>
+      <BottomSheet open={editing} labelledBy={sheetHeadingId} onClose={() => setEditing(false)}>
+        <div className="sheet__stack">
+          <h2 id={sheetHeadingId} className="record-form__heading" tabIndex={-1} data-autofocus>
             목표 수정
-          </button>
-          {currencyLocked && <p className="hint">{LOCK_HINT}</p>}
-        </>
-      ) : (
-        <GoalForm
-          goal={goal}
-          currencyLocked={currencyLocked}
-          onSave={(next) => {
-            onSave(next);
-            setEditing(false);
-          }}
-          onCancel={goal === null ? null : () => setEditing(false)}
-        />
-      )}
+          </h2>
+          <GoalForm
+            goal={goal}
+            currencyLocked={currencyLocked}
+            onSave={(next) => {
+              onSave(next);
+              setEditing(false);
+            }}
+            onCancel={() => setEditing(false)}
+          />
+        </div>
+      </BottomSheet>
     </section>
   );
 }
