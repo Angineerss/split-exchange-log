@@ -21,6 +21,11 @@ export function recordRate(amounts: Amounts, currency: Currency): number | null 
   return (amounts.krw * CURRENCIES[currency].rateBase) / amounts.foreign;
 }
 
+/** 화면·CSV에 보여 줄 건별 환율: 입력한 환율이 있으면 그 값, 없으면(예전 기록) krw·foreign으로 계산 */
+export function displayRate(record: Amounts & { rate?: number }, currency: Currency): number | null {
+  return record.rate ?? recordRate(record, currency);
+}
+
 /** 낸 원화 합계 (원) */
 export function sumKrw(records: readonly Amounts[]): number {
   return records.reduce((sum, r) => sum + r.krw, 0);

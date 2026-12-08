@@ -47,6 +47,7 @@ export default function RecordSheet({ sheet, currency, onClose, onAdd, onUpdate,
             heading={`${editing.date} 기록 수정`}
             headingId={headingId}
             initial={toFormInput(editing, currency)}
+            initialForeign={editing.foreign}
             submitLabel="수정 저장"
             onCancel={onClose}
             onSubmit={(value) => onUpdate(editing, value)}

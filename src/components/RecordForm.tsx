@@ -3,19 +3,22 @@
  * 빈칸·0 이하·숫자 아님은 저장하지 않고 해당 칸 아래에 안내한다. 수정할 때도 같은 규칙을 쓴다.
  * 계좌·카드 번호 입력 칸은 두지 않는다 (NFR-01). 저장·취소 뒤 시트를 닫는 것은 부모가 한다.
  *
- * F-10: 환전 수단 [없음 / 카드 / 계좌 / 현금] — 바꾼 외화를 지금 어떤 형태로 들고 있는지(보유 형태).
- *       고르지 않아도 저장된다(null → 미분류). 고른 분류의 설명을 아래에 보여 준다.
- * F-12: 입력란 끝에 단위(원 / 엔 / 유로), 두 금액을 넣으면 "이번 환율"을 결과와 같은 단위로 미리 보기.
- * F-13: 미리 본 환율이 상식 범위를 크게 벗어나면 "금액을 다시 확인해 주세요" 경고. 저장은 막지 않는다.
+ * 입력은 [낸 원화 + 환전한 환율] 두 칸이다. 받은 외화는 환율로 계산해 "받을 외화"로 미리 보여 준다
+ * (영수증·앱에 적힌 환율을 그대로 옮겨 적는 편이 받은 외화를 계산해 넣는 것보다 쉽기 때문).
+ *
+ * F-10: 환전 수단 [카드 / 계좌 / 현금] 중 하나를 꼭 고른다 — 바꾼 외화를 지금 어떤 형태로 들고 있는지(보유 형태).
+ *       새 기록은 카드가 미리 골라져 있다. 고른 분류의 설명을 아래에 보여 준다.
+ * F-12: 입력란 끝에 단위(원 / 원/100엔·원/유로), 두 칸을 넣으면 "받을 외화" 미리 보기.
+ * F-13: 환율이 상식 범위를 크게 벗어나면 "금액을 다시 확인해 주세요" 경고. 저장은 막지 않는다.
  */
 import { useId, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { CURRENCIES } from '../domain/currency';
-import { rateParts } from '../domain/format';
+import { formatForeign } from '../domain/format';
 import { todayString } from '../domain/records';
 import { METHOD_DESCRIPTIONS, METHOD_LABELS } from '../domain/types';
 import type { Currency, ExchangeMethod } from '../domain/types';
-import { RATE_CHECK_MESSAGE, previewRate, validateRecordInput } from '../domain/validate';
+import { RATE_CHECK_MESSAGE, previewForeign, validateRecordInput } from '../domain/validate';
 import type { FieldErrors, RecordField, RecordFormInput, RecordValue } from '../domain/validate';
 
 interface RecordFormProps {
@@ -27,15 +30,17 @@ interface RecordFormProps {
   onCancel: () => void;
   /** F-07 수정 모드: 기존 기록 값 */
   initial?: RecordFormInput;
+  /** F-07 수정 모드: 원래 받은 외화. 원화·환율 칸을 그대로 두고 저장하면 이 값을 유지한다(환율 반올림으로 1엔씩 바뀌지 않게) */
+  initialForeign?: number;
   /** F-07 수정 모드: [이 기록 삭제] */
   onDelete?: () => void;
   submitLabel?: string;
 }
 
-const FIELD_ORDER: RecordField[] = ['date', 'krw', 'foreign'];
+const FIELD_ORDER: RecordField[] = ['date', 'krw', 'rate'];
 
 /** 시트의 수단 선택 순서 (Figma 기록 추가 시트 기준) */
-const METHOD_OPTIONS: readonly (ExchangeMethod | null)[] = [null, 'travel_card', 'account', 'bank_cash'];
+const METHOD_OPTIONS: readonly ExchangeMethod[] = ['travel_card', 'account', 'bank_cash'];
 
 export default function RecordForm({
   currency,
@@ -44,19 +49,21 @@ export default function RecordForm({
   onSubmit,
   onCancel,
   initial,
+  initialForeign,
   onDelete,
   submitLabel = '기록 저장',
 }: RecordFormProps) {
   const id = useId();
   const [date, setDate] = useState(() => initial?.date ?? todayString());
   const [krw, setKrw] = useState(initial?.krw ?? '');
-  const [foreign, setForeign] = useState(initial?.foreign ?? '');
-  const [method, setMethod] = useState<ExchangeMethod | null>(initial?.method ?? null);
+  const [rate, setRate] = useState(initial?.rate ?? '');
+  // 새 기록은 카드를 미리 고른다. 예전 미분류 기록을 고칠 때는 비워 두고 고르게 한다.
+  const [method, setMethod] = useState<ExchangeMethod | null>(initial ? initial.method : 'travel_card');
   const [errors, setErrors] = useState<FieldErrors<RecordField>>({});
   const refs = {
     date: useRef<HTMLInputElement>(null),
     krw: useRef<HTMLInputElement>(null),
-    foreign: useRef<HTMLInputElement>(null),
+    rate: useRef<HTMLInputElement>(null),
   };
 
   function clearError(field: RecordField) {
@@ -65,21 +72,22 @@ export default function RecordForm({
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const result = validateRecordInput({ date, krw, foreign, method }, currency);
+    const result = validateRecordInput({ date, krw, rate, method }, currency);
     if (!result.ok) {
       setErrors(result.errors);
       const first = FIELD_ORDER.find((f) => result.errors[f] !== undefined);
-      if (first) refs[first].current?.focus();
+      if (first === 'date' || first === 'krw' || first === 'rate') refs[first].current?.focus();
       return;
     }
-    onSubmit(result.value);
+    const unchanged = initial !== undefined && krw === initial.krw && rate === initial.rate;
+    onSubmit(unchanged && initialForeign !== undefined ? { ...result.value, foreign: initialForeign } : result.value);
   }
 
-  const preview = previewRate(krw, foreign, currency);
-  const previewText = preview ? rateParts(preview.rate, currency) : null;
+  const preview = previewForeign(krw, rate, currency);
   const previewId = `${id}-preview`;
+  const info = CURRENCIES[currency];
 
-  const fieldProps = (field: RecordField) => ({
+  const fieldProps = (field: 'date' | 'krw' | 'rate') => ({
     id: `${id}-${field}`,
     ref: refs[field],
     'aria-invalid': errors[field] ? true : undefined,
@@ -142,72 +150,79 @@ export default function RecordForm({
       </div>
 
       <div className="field">
-        <label className="field__label" htmlFor={`${id}-foreign`}>
-          받은 외화
+        <label className="field__label" htmlFor={`${id}-rate`}>
+          환전한 환율
         </label>
         <div className="input-affix">
           <input
-            {...fieldProps('foreign')}
-            className="input input--affixed"
+            {...fieldProps('rate')}
+            className="input input--affixed input--rate"
             type="text"
-            inputMode={currency === 'EUR' ? 'decimal' : 'numeric'}
+            inputMode="decimal"
             autoComplete="off"
-            placeholder={currency === 'EUR' ? '예: 300.50' : '예: 50,000'}
-            value={foreign}
+            placeholder={currency === 'EUR' ? '예: 1,520.30' : '예: 915.40'}
+            value={rate}
             onChange={(e) => {
-              setForeign(e.target.value);
-              clearError('foreign');
+              setRate(e.target.value);
+              clearError('rate');
             }}
             aria-describedby={
-              [errors.foreign ? `${id}-foreign-error` : null, previewId].filter(Boolean).join(' ') || undefined
+              [errors.rate ? `${id}-rate-error` : null, previewId].filter(Boolean).join(' ') || undefined
             }
           />
           <span className="input-affix__unit" aria-hidden="true">
-            {CURRENCIES[currency].amountUnit}
+            {info.rateUnit}
           </span>
         </div>
-        {errorText('foreign')}
+        {errorText('rate')}
       </div>
 
       <div id={previewId}>
         <p className={preview?.suspicious ? 'rate-preview rate-preview--warn' : 'rate-preview'}>
-          <span>이번 환율</span>
-          {previewText ? (
-            <strong>
-              {previewText.value} {previewText.unit}
-            </strong>
+          <span>받을 외화</span>
+          {preview ? (
+            <strong>{formatForeign(preview.foreign, currency)}</strong>
           ) : (
-            <span>두 금액을 넣으면 계산돼요</span>
+            <span>원화와 환율을 넣으면 계산돼요</span>
           )}
         </p>
         {preview?.suspicious && (
           <p className="rate-warn">
-            ⚠ 평소 환율과 크게 다릅니다. {RATE_CHECK_MESSAGE}. (원화·외화 칸이 바뀌었거나 0이 빠졌는지)
+            ⚠ 평소 환율과 크게 다릅니다. {RATE_CHECK_MESSAGE}.
+            {currency === 'JPY' && ' (엔화 환율은 100엔당 원화예요)'}
           </p>
         )}
       </div>
 
-      <fieldset className="field">
-        <legend className="field__label">
-          환전 수단 <span className="field__optional">(선택)</span>
-        </legend>
+      <fieldset
+        className="field"
+        aria-describedby={errors.method ? `${id}-method-error` : undefined}
+      >
+        <legend className="field__label">환전 수단</legend>
         <div className="segmented" style={{ '--segments': METHOD_OPTIONS.length } as CSSProperties}>
           {METHOD_OPTIONS.map((m) => (
-            <label key={m ?? 'none'} className="segmented__option">
+            <label key={m} className="segmented__option">
               <input
                 type="radio"
                 name={`${id}-method`}
-                value={m ?? ''}
+                value={m}
                 checked={method === m}
-                onChange={() => setMethod(m)}
+                onChange={() => {
+                  setMethod(m);
+                  clearError('method');
+                }}
               />
-              <span>{m === null ? '없음' : METHOD_LABELS[m]}</span>
+              <span>{METHOD_LABELS[m]}</span>
             </label>
           ))}
         </div>
-        <p className="field__hint">
-          {method === null ? '고르지 않으면 "미분류"로 저장돼요' : METHOD_DESCRIPTIONS[method]}
-        </p>
+        {errors.method ? (
+          <p id={`${id}-method-error`} className="field__error">
+            {errors.method}
+          </p>
+        ) : (
+          <p className="field__hint">{method === null ? '카드·계좌·현금 중 하나를 골라 주세요' : METHOD_DESCRIPTIONS[method]}</p>
+        )}
       </fieldset>
 
       <div className="actions">

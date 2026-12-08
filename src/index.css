@@ -179,6 +179,34 @@ button {
   margin-top: -4px;
 }
 
+/* 앱 이름 줄 (모든 화면 맨 위) */
+.app-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding-top: 2px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand__mark {
+  flex-shrink: 0;
+  border-radius: 9px;
+  box-shadow: 0 4px 10px rgba(41, 101, 249, 0.28);
+}
+
+.brand__name {
+  font-size: 1.1875rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
 .page-header {
   display: flex;
   align-items: center;
@@ -200,6 +228,28 @@ button {
 
 .page-header__action {
   margin-left: auto;
+}
+
+/* 첫 화면: 큰 질문 + 아래 한 줄 설명 */
+.page-header.visually-hidden {
+  min-height: 0;
+  padding: 0;
+}
+
+.page-header--stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 0 4px;
+}
+
+.page-header--stacked .page-header__title {
+  font-size: 1.625rem;
+}
+
+.page-header--stacked .page-header__meta {
+  font-size: 0.9375rem;
+  font-weight: 500;
 }
 
 .page-header__title {
@@ -520,11 +570,98 @@ button {
   font-weight: 700;
 }
 
-/* 요약 카드 1×2 (가중평균 환율 · 투입 원화) */
-.summary-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--gap);
+/* "목표 …" (누르면 목표 수정 시트) */
+.goal-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  margin: -6px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-sub);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.goal-link svg {
+  color: #9aa3ad;
+}
+
+.goal-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* 가중평균 환율 + 접힌 "은행 앱과 왜 다른가요?" (F-09) */
+.rate-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.info-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  margin: -6px -4px -6px 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.info-toggle__chevron {
+  font-size: 0.9375rem;
+  line-height: 1;
+  transform: rotate(90deg);
+  transition: transform 0.15s;
+}
+
+.info-toggle[aria-expanded='true'] .info-toggle__chevron {
+  transform: rotate(-90deg);
+}
+
+.info-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+/* 펼친 설명은 아래 카드 위에 말풍선처럼 띄워 화면 높이를 늘리지 않는다 */
+.rate-card {
+  position: relative;
+  /* 유리 카드는 저마다 쌓임 맥락을 만들므로, 말풍선이 다음 카드 위에 오도록 카드째 올린다 */
+  z-index: 2;
+}
+
+.rate-card__note {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid rgba(41, 101, 249, 0.2);
+  box-shadow: 0 12px 32px rgba(25, 31, 40, 0.16);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--text);
+  word-break: keep-all;
+}
+
+.rate-card__note[hidden] {
+  display: none;
 }
 
 .card {
@@ -796,11 +933,11 @@ button {
   bottom: var(--tabbar-bottom);
   transform: translateX(-50%);
   z-index: 30;
-  width: min(300px, calc(100% - 32px));
+  width: min(220px, calc(100% - 32px));
   height: var(--tabbar-height);
   padding: 6px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 4px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.55);
@@ -890,6 +1027,11 @@ form {
   border-radius: var(--radius-input);
   background: var(--input-bg);
   font-variant-numeric: tabular-nums;
+}
+
+/* 환율 칸: 끝 단위(원/100엔)가 길어 오른쪽 여백을 더 둔다 */
+.input--rate {
+  padding-right: 5.6em;
 }
 
 .input::placeholder {
@@ -989,14 +1131,14 @@ form {
 }
 
 /* 세그먼트 (통화·환전 수단) */
+/* 어두운 홈 위에 선택지마다 흰 알약을 올려 둘이 따로 보이게 하고, 고른 것만 파랗게 채운다 */
 .segmented {
   display: grid;
   grid-template-columns: repeat(var(--segments, 2), minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
+  gap: 6px;
+  padding: 5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.6);
-  border: 1px solid var(--line);
+  background: rgba(25, 31, 40, 0.07);
 }
 
 .segmented__option {
@@ -1018,7 +1160,9 @@ form {
   text-align: center;
   font-size: 0.9375rem;
   font-weight: 600;
-  color: var(--text-sub);
+  color: var(--text);
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(25, 31, 40, 0.1);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -1125,49 +1269,25 @@ fieldset:disabled .segmented__option span {
   outline-offset: 2px;
 }
 
-/* ───────── 설정: 목표 (F-01) 한 줄 ───────── */
+/* ───────── 백업 (F-08): 기록 탭 목록 아래 한 줄 ───────── */
 
-.goal-row {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.goal-row__text {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.goal-row__title {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--text-sub);
-}
-
-.goal-row__amount {
-  font-size: 1.25rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ───────── 설정: 백업 (F-08) ───────── */
-
-/* 버튼 셋(JSON 내보내기·불러오기·CSV)을 한 줄에. 좁으면 글자가 두 줄로 접힌다 */
-.backup-buttons {
+.backup-row {
   display: flex;
   gap: 8px;
 }
 
-.backup-buttons > .button {
+.button--chip {
   flex: 1 1 0;
   min-width: 0;
-  min-height: 48px;
-  padding: 4px 8px;
+  min-height: 42px;
+  padding: 0 8px;
+  background: rgba(255, 255, 255, 0.75);
+  border-color: var(--line);
+  color: var(--text);
   font-size: 0.875rem;
-  line-height: 1.25;
-  word-break: keep-all;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(51, 77, 128, 0.06);
+  white-space: nowrap;
 }
 
 .file-button {
@@ -1177,17 +1297,6 @@ fieldset:disabled .segmented__option span {
 .file-button:focus-within {
   outline: 3px solid rgba(41, 101, 249, 0.35);
   outline-offset: 2px;
-}
-
-.form-status {
-  min-height: 1.2em;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--ok);
-}
-
-.form-status:empty {
-  min-height: 0;
 }
 
 /* 화면에는 숨기되 키보드 포커스와 화면 읽기 프로그램에는 남겨 둔다 */
@@ -1203,78 +1312,7 @@ fieldset:disabled .segmented__option span {
   border: 0;
 }
 
-/* ───────── 설정: 은행 앱과 왜 다른가요? (F-09) 한 줄 → 바텀 시트 ───────── */
-
-.formula-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 14px 18px;
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-}
-
-.formula-row:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.formula-row__head {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.formula-row__chevron {
-  flex-shrink: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #a7b0bc;
-}
-
-.formula-details__body {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  font-size: 0.875rem;
-  line-height: 1.6;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-
-.formula-details__body section {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.formula-details__body h3 {
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
-.formula-details__body ul {
-  padding-left: 1.2em;
-  list-style: disc;
-}
-
-.formula {
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.65);
-  font-variant-numeric: tabular-nums;
-}
-
-.formula--mine {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-/* ───────── 바텀 시트 (기록 추가·수정) ───────── */
+/* ───────── 바텀 시트 (기록 추가·수정, 목표 수정) ───────── */
 
 .sheet {
   position: fixed;
@@ -1326,7 +1364,7 @@ fieldset:disabled .segmented__option span {
   flex: 0 0 auto;
 }
 
-/* 목표 수정·계산식 시트: 제목과 본문 사이 간격 */
+/* 목표 수정 시트: 제목·폼·시연용 도구 사이 간격 */
 .sheet__stack {
   display: flex;
   flex-direction: column;
@@ -1436,7 +1474,4 @@ fieldset:disabled .segmented__option span {
     gap: 8px;
   }
 
-  .formula-row {
-    padding: 12px 16px;
-  }
 }

@@ -126,7 +126,7 @@ describe('손상된 localStorage 값', () => {
 
   it('method가 빠진 옛 기록은 미분류(null)로 받아 주고, 모르는 필드는 버린다', () => {
     const { result } = loadRaw(
-      '{"version":1,"extra":true,"goal":{"currency":"EUR","targetAmount":500.5},"records":[{"id":"a","date":"2026-11-01","krw":16000,"foreign":10.1,"createdAt":"t","rate":1584}]}',
+      '{"version":1,"extra":true,"goal":{"currency":"EUR","targetAmount":500.5},"records":[{"id":"a","date":"2026-11-01","krw":16000,"foreign":10.1,"createdAt":"t","memo":"x"}]}',
     );
     expect(result).toEqual({
       status: 'ok',
@@ -136,6 +136,17 @@ describe('손상된 localStorage 값', () => {
         records: [{ id: 'a', date: '2026-11-01', krw: 16000, foreign: 10.1, method: null, createdAt: 't' }],
       },
     });
+  });
+
+  it('입력한 환율(rate)이 있는 기록은 그대로 읽고, 형식이 틀리면 거부한다', () => {
+    const ok = loadRaw(
+      '{"version":1,"goal":{"currency":"JPY","targetAmount":100},"records":[{"id":"a","date":"2026-11-01","krw":100000,"foreign":10925,"rate":915.37,"method":"travel_card","createdAt":"t"}]}',
+    ).result;
+    expect(ok.status === 'ok' && ok.data.records[0].rate).toBe(915.37);
+    const bad = loadRaw(
+      '{"version":1,"goal":{"currency":"JPY","targetAmount":100},"records":[{"id":"a","date":"2026-11-01","krw":100000,"foreign":10925,"rate":915.375,"method":"travel_card","createdAt":"t"}]}',
+    ).result;
+    expect(bad.status).toBe('corrupted');
   });
 });
 

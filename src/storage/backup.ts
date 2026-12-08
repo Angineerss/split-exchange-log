@@ -5,7 +5,7 @@
  * - JSON 불러오기: localStorage와 같은 형식 검사(parseAppData)를 거친다.
  *   덮어쓰기 확인 창은 화면에서 띄운다.
  */
-import { recordRate } from '../domain/calc';
+import { displayRate } from '../domain/calc';
 import { CURRENCIES } from '../domain/currency';
 import { sortByDate } from '../domain/records';
 import { METHOD_LABELS, UNCLASSIFIED_LABEL } from '../domain/types';
@@ -67,7 +67,7 @@ export function toCsv(data: AppData): string {
   if (goal !== null) {
     const info = CURRENCIES[goal.currency];
     for (const r of sortByDate(data.records)) {
-      const rate = recordRate(r, goal.currency);
+      const rate = displayRate(r, goal.currency);
       rows.push([
         r.date,
         String(r.krw),

@@ -1,5 +1,6 @@
 /** 기록 생성·수정·정렬 도우미 */
-import { foreignParts, krwParts } from './format';
+import { displayRate } from './calc';
+import { krwParts } from './format';
 import type { Currency, ExchangeRecord } from './types';
 import type { RecordFormInput, RecordValue } from './validate';
 
@@ -22,6 +23,7 @@ export function createRecord(
     date: value.date,
     krw: value.krw,
     foreign: value.foreign,
+    rate: value.rate,
     method: value.method,
     createdAt: (options.now ?? new Date()).toISOString(),
   };
@@ -37,21 +39,32 @@ export function updateRecord(record: ExchangeRecord, value: RecordValue): Exchan
     date: value.date,
     krw: value.krw,
     foreign: value.foreign,
+    rate: value.rate,
     method: value.method,
   };
 }
 
 /**
- * F-07 수정: 저장된 기록을 입력 폼 값(문자열)으로 되돌린다.
- * 천 단위 쉼표를 넣어 읽기 쉽게 하며, validateRecordInput이 쉼표를 허용하므로 그대로 다시 저장할 수 있다.
+ * F-07 수정: 저장된 기록을 입력 폼 값(문자열)으로 되돌린다. 환율 칸에는 입력했던 환율을 채운다
+ * (예전 기록은 krw·foreign으로 계산해 소수 둘째 자리로). 천 단위 쉼표를 넣어 읽기 쉽게 하며,
+ * validateRecordInput이 쉼표를 허용하므로 그대로 다시 저장할 수 있다.
+ *
+ * 예전 기록은 환율을 둘째 자리로 반올림해 채우므로 다시 계산한 외화가 원래와 1엔(1센트) 다를 수 있다.
+ * 그래서 수정 폼은 원화·환율 칸을 그대로 두고 저장하면 원래 외화를 유지한다(RecordForm).
  */
 export function toFormInput(record: ExchangeRecord, currency: Currency): RecordFormInput {
+  const rate = displayRate(record, currency);
   return {
     date: record.date,
     krw: krwParts(record.krw).value,
-    foreign: foreignParts(record.foreign, currency).value,
+    rate: rate === null ? '' : rateText(rate),
     method: record.method,
   };
+}
+
+/** 환율 칸에 채울 문자열: 소수 둘째 자리, 천 단위 쉼표 */
+function rateText(rate: number): string {
+  return new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(rate);
 }
 
 /** F-04 날짜순(오래된 것부터). 같은 날짜면 먼저 입력한 기록이 앞. 원본 배열은 바꾸지 않는다. */

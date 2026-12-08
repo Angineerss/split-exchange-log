@@ -1,10 +1,11 @@
 /**
- * 하단 탭 바 (현황 / 기록 / 설정). 떠 있는 유리 알약, 선택한 탭만 파랑으로 채운다.
+ * 하단 탭 바 (현황 / 기록). 떠 있는 유리 알약, 선택한 탭만 파랑으로 채운다.
+ * 설정 탭은 없앴다: 목표 수정은 현황의 "목표 …"를 눌러서, 백업은 기록 탭에서 한다.
  * 라우터 없이 App의 탭 상태값 하나로 화면을 바꾼다.
  */
 import type { ReactNode } from 'react';
 
-export type TabKey = 'status' | 'records' | 'settings';
+export type TabKey = 'status' | 'records';
 
 interface TabBarProps {
   current: TabKey;
@@ -28,16 +29,6 @@ const TABS: { key: TabKey; label: string; icon: ReactNode }[] = [
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
         <path d="M5 7h14M5 12h14M5 17h14" />
-      </svg>
-    ),
-  },
-  {
-    key: 'settings',
-    label: '설정',
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="3.2" />
-        <path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8" />
       </svg>
     ),
   },

@@ -44,7 +44,8 @@ export interface Goal {
 
 /**
  * 환전 기록 1건 (F-02).
- * 건별 환율은 저장하지 않고 항상 krw·foreign에서 계산한다(수정·삭제 후에도 일관성 유지).
+ * 입력은 [낸 원화 + 환전한 환율]이고, 받은 외화는 환율로 계산해 최소 단위로 반올림해 저장한다.
+ * 가중평균·누적은 항상 krw·foreign으로 계산한다. rate는 목록·수정 폼에 "입력한 그대로" 보여 주기 위한 값.
  */
 export interface ExchangeRecord {
   id: string;
@@ -55,6 +56,11 @@ export interface ExchangeRecord {
   /** 받은 외화. JPY는 정수, EUR는 소수 둘째 자리까지 */
   foreign: number;
   method: ExchangeMethod | null;
+  /**
+   * 입력한 환율 (JPY는 원/100엔, EUR는 원/유로, 소수 둘째 자리까지).
+   * 받은 외화를 반올림하므로 krw÷foreign과 조금 다를 수 있다. 원화·외화를 직접 넣던 예전 기록에는 없다.
+   */
+  rate?: number;
   /** 기록을 만든 시각 (ISO 8601). 같은 날짜 기록끼리의 정렬 기준 */
   createdAt: string;
 }

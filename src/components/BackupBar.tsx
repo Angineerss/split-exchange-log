@@ -1,10 +1,12 @@
 /**
- * F-08 백업·복원. 설정 탭에 두고, 버튼 셋을 한 줄에 놓아 설정 탭이 한 화면에 들어가게 한다.
- * 목표 미설정 상태(새 기기 등)에서도 불러오기만은 할 수 있게 목표 설정 폼 아래에도 둔다.
+ * F-08 백업·복원. 기록 탭 목록 아래에 버튼 셋을 한 줄로 둔다. 파일 형식 이름(JSON·CSV)은 화면에서 빼고 하는 일로 부른다.
+ * 목표 미설정 상태(새 기기 등)에서도 불러오기만은 할 수 있게 첫 화면에도 둔다.
  *
- * - [JSON 내보내기] 다시 불러올 수 있는 백업 (저장 형식 그대로 + 내보낸 시각)
- * - [CSV 내보내기]  엑셀에서 보는 사본 (불러오기 불가). 기록이 없으면 누를 수 없다.
- * - [JSON 불러오기] 형식 검사 → 지금 데이터가 있으면 덮어쓰기 확인 창 → 통째로 교체
+ * - [내보내기]  다시 불러올 수 있는 백업 파일(JSON, 저장 형식 그대로 + 내보낸 시각)
+ * - [불러오기]  형식 검사 → 지금 데이터가 있으면 덮어쓰기 확인 창 → 통째로 교체
+ * - [엑셀 저장] 엑셀에서 여는 사본(CSV, 불러오기 불가). 기록이 없으면 누를 수 없다.
+ *
+ * 결과·오류 안내는 화면 높이를 늘리지 않도록 App의 토스트로 보낸다.
  *
  * 변환·검사 함수는 storage/backup.ts (단위 테스트), 파일 저장·읽기는 storage/fileIO.ts.
  */
@@ -12,6 +14,7 @@ import { useId, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { describeData, formatDateTime } from '../domain/format';
 import type { AppData } from '../domain/types';
+import type { Notice } from './Toast';
 import {
   CSV_MIME,
   JSON_MIME,
@@ -27,6 +30,8 @@ interface BackupBarProps {
   data: AppData;
   /** 불러오기 확정 (덮어쓰기 확인은 이 컴포넌트에서 먼저 받는다) */
   onImport: (data: AppData) => void;
+  /** 내보내기 결과·오류 안내 (토스트) */
+  onNotice: (notice: Notice) => void;
 }
 
 interface PendingImport {
@@ -34,10 +39,8 @@ interface PendingImport {
   exportedAt: string | null;
 }
 
-export default function BackupBar({ data, onImport }: BackupBarProps) {
+export default function BackupBar({ data, onImport, onNotice }: BackupBarProps) {
   const id = useId();
-  const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState('');
   const [pending, setPending] = useState<PendingImport | null>(null);
 
   const canExport = data.goal !== null;
@@ -50,8 +53,11 @@ export default function BackupBar({ data, onImport }: BackupBarProps) {
       kind === 'json'
         ? downloadText(toBackupJson(data, now), fileName, JSON_MIME)
         : downloadText(toCsv(data), fileName, CSV_MIME);
-    setError(ok ? null : '이 브라우저에서는 파일로 내보낼 수 없습니다.');
-    setStatus(ok ? `${fileName} 파일로 내보냈습니다.` : '');
+    onNotice(
+      ok
+        ? { text: `${fileName} 파일로 저장했습니다.`, tone: 'ok' }
+        : { text: '이 브라우저에서는 파일로 내보낼 수 없습니다.', tone: 'warn' },
+    );
   }
 
   async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
@@ -59,17 +65,15 @@ export default function BackupBar({ data, onImport }: BackupBarProps) {
     const file = input.files?.[0];
     input.value = ''; // 같은 파일을 다시 골라도 change가 일어나도록 비운다
     if (!file) return;
-    setError(null);
-    setStatus('');
 
     const read = await readBackupFile(file);
     if (!read.ok) {
-      setError(read.error);
+      onNotice({ text: read.error, tone: 'warn' });
       return;
     }
     const parsed = parseBackupJson(read.text);
     if (!parsed.ok) {
-      setError(`불러올 수 없는 파일입니다. ${parsed.error}`);
+      onNotice({ text: `불러올 수 없는 파일입니다. ${parsed.error}`, tone: 'warn' });
       return;
     }
     if (hasCurrent) {
@@ -82,58 +86,44 @@ export default function BackupBar({ data, onImport }: BackupBarProps) {
   const exportedAtText = pending?.exportedAt ? formatDateTime(pending.exportedAt) : null;
 
   return (
-    <section className="glass panel" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className="panel__title">
-        {canExport ? '백업' : '백업 불러오기'}
+    <section className="backup-row" aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`} className="visually-hidden">
+        백업
       </h2>
-      <p className="panel__lead">
-        {canExport
-          ? '기기를 바꾸기 전에 파일로 저장해 두세요.'
-          : '다른 기기에서 내보낸 JSON 백업 파일이 있으면 불러와서 이어 쓸 수 있어요.'}
-      </p>
+      {canExport && (
+        <button
+          type="button"
+          className="button button--chip"
+          aria-label="내보내기 (다시 불러올 수 있는 백업 파일)"
+          onClick={() => exportFile('json')}
+        >
+          내보내기
+        </button>
+      )}
 
-      <div className="backup-buttons">
-        {canExport && (
-          <button type="button" className="button button--secondary" onClick={() => exportFile('json')}>
-            JSON 내보내기
-          </button>
-        )}
-
-        {/* label 안에 파일 입력을 넣으면 버튼처럼 눌러도 기기 파일 선택 창이 열린다 (자바스크립트 click 불필요) */}
-        <label className="button button--secondary file-button">
-          <input
-            type="file"
-            accept=".json,application/json"
-            className="visually-hidden"
-            onChange={handleFileChange}
-          />
-          JSON 불러오기
-        </label>
-
-        {canExport && (
-          <button
-            type="button"
-            className="button button--secondary"
-            disabled={data.records.length === 0}
-            onClick={() => exportFile('csv')}
-          >
-            CSV 내려받기
-          </button>
-        )}
-      </div>
+      {/* label 안에 파일 입력을 넣으면 버튼처럼 눌러도 기기 파일 선택 창이 열린다 (자바스크립트 click 불필요) */}
+      <label className="button button--chip file-button">
+        <input
+          type="file"
+          accept=".json,application/json"
+          className="visually-hidden"
+          aria-label="불러오기 (내보낸 백업 파일)"
+          onChange={handleFileChange}
+        />
+        {canExport ? '불러오기' : '다른 기기 백업 불러오기'}
+      </label>
 
       {canExport && (
-        <p className="hint">CSV는 엑셀용 사본이에요(불러오기 불가).</p>
+        <button
+          type="button"
+          className="button button--chip"
+          aria-label="엑셀 저장 (엑셀에서 여는 사본, 불러오기 불가)"
+          disabled={data.records.length === 0}
+          onClick={() => exportFile('csv')}
+        >
+          엑셀 저장
+        </button>
       )}
-
-      {error && (
-        <p className="field__error" role="alert">
-          {error}
-        </p>
-      )}
-      <p className="form-status" role="status">
-        {status}
-      </p>
 
       <ConfirmDialog
         open={pending !== null}
@@ -153,7 +143,7 @@ export default function BackupBar({ data, onImport }: BackupBarProps) {
               {exportedAtText && ` (${exportedAtText} 내보냄)`}
             </p>
             <p>
-              지금 기록({describeData(data)})은 사라지고 되돌릴 수 없습니다. 필요하면 먼저 [JSON 내보내기]로
+              지금 기록({describeData(data)})은 사라지고 되돌릴 수 없습니다. 필요하면 먼저 [내보내기]로
               지금 기록을 백업해 두세요.
             </p>
           </>
