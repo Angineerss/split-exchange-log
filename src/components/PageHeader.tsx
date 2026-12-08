@@ -15,9 +15,13 @@ interface PageHeaderProps {
   action?: ReactNode;
   /** 처음 화면이 아니라 탭을 바꿔 들어왔을 때만 true */
   focusOnMount: boolean;
+  /** 제목과 작은 정보를 두 줄로 (첫 화면) */
+  stacked?: boolean;
+  /** 화면에는 숨기고 화면 읽기 프로그램에만 (현황 탭: 앱 이름 줄이 제목 역할) */
+  hidden?: boolean;
 }
 
-export default function PageHeader({ title, meta, action, focusOnMount }: PageHeaderProps) {
+export default function PageHeader({ title, meta, action, focusOnMount, stacked, hidden }: PageHeaderProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -25,7 +29,7 @@ export default function PageHeader({ title, meta, action, focusOnMount }: PageHe
   }, [focusOnMount]);
 
   return (
-    <header className="page-header">
+    <header className={['page-header', stacked && 'page-header--stacked', hidden && 'visually-hidden'].filter(Boolean).join(' ')}>
       <h1 ref={titleRef} tabIndex={-1} className="page-header__title">
         {title}
       </h1>

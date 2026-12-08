@@ -51,11 +51,14 @@ function parseRecord(value: unknown, currency: Currency, index: number): Exchang
   const method = value.method ?? null;
   if (method !== null && !isMethod(method)) return `${where}의 환전 수단이 올바르지 않습니다.`;
   if (typeof value.createdAt !== 'string') return `${where}에 생성 시각이 없습니다.`;
+  // 입력한 환율은 [원화 + 환율] 입력으로 바뀐 뒤의 기록에만 있다. 없으면 그대로 둔다.
+  if (value.rate !== undefined && !isPositiveAmount(value.rate, 2)) return `${where}의 환율이 올바르지 않습니다.`;
   return {
     id: value.id,
     date: value.date,
     krw: value.krw,
     foreign: value.foreign,
+    ...(value.rate !== undefined && { rate: value.rate }),
     method,
     createdAt: value.createdAt,
   };

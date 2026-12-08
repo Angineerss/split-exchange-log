@@ -1,76 +1,53 @@
 /**
  * F-01 목표 설정 (BR-01).
- * - 목표가 없으면 설정 폼을 바로 보여 준다(상태: 목표 미설정, 탭 바 없음).
- * - 목표가 있으면(설정 탭) 통화·목표 금액 한 줄 요약 + [수정]. 누르면 바텀 시트에서 수정 폼이 열린다
- *   (설정 탭이 한 화면에 들어가도록 카드 안에서 펼치지 않는다).
+ * - 첫 화면(목표 미설정, 탭 바 없음): 목표 설정 폼만 크게 보여 준다. 저장하면 바로 현황 탭으로 들어간다.
+ * - 목표가 있으면 현황 탭 누적 외화 칸의 "목표 …"를 눌러 바텀 시트(GoalSheet)에서 고친다.
+ *   설정 탭을 없애면서 시연용 도구(예시 데이터·초기화)도 이 시트 맨 아래로 옮겼다.
  * - 기록이 1건이라도 있으면 통화를 잠그고 목표 금액만 바꿀 수 있다.
  */
 import { useId, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { CURRENCIES, CURRENCY_CODES, isCurrency } from '../domain/currency';
-import { formatForeign } from '../domain/format';
 import type { Goal } from '../domain/types';
 import { validateGoalInput } from '../domain/validate';
 import type { FieldErrors, GoalField } from '../domain/validate';
 import BottomSheet from './BottomSheet';
 
-interface GoalSetupProps {
-  goal: Goal | null;
+const LOCK_HINT = '기록이 있어 통화는 바꿀 수 없고 금액만 수정할 수 있어요';
+
+/** 첫 화면의 목표 설정 카드 */
+export default function GoalSetup({ onSave }: { onSave: (goal: Goal) => void }) {
+  return (
+    <section className="glass panel" aria-label="목표 설정">
+      <GoalForm goal={null} currencyLocked={false} onSave={onSave} onCancel={null} />
+    </section>
+  );
+}
+
+interface GoalSheetProps {
+  open: boolean;
+  goal: Goal;
   /** 기록이 있어 통화를 바꿀 수 없음 */
   currencyLocked: boolean;
   onSave: (goal: Goal) => void;
+  onClose: () => void;
+  /** 시트 맨 아래에 덧붙일 것 (시연용 도구) */
+  footer?: ReactNode;
 }
 
-const LOCK_HINT = '기록이 있어 통화는 바꿀 수 없고 금액만 수정할 수 있어요';
-
-export default function GoalSetup({ goal, currencyLocked, onSave }: GoalSetupProps) {
-  const id = useId();
-  const titleId = `${id}-title`;
-  const sheetHeadingId = `${id}-sheet-heading`;
-  const [editing, setEditing] = useState(false);
-
-  // 목표 미설정: 카드 안에 설정 폼을 바로 펼친다 (탭 바 없는 첫 화면)
-  if (goal === null) {
-    return (
-      <section className="glass panel" aria-labelledby={titleId}>
-        <h2 id={titleId} className="panel__title">
-          목표 설정
-        </h2>
-        <GoalForm goal={null} currencyLocked={false} onSave={onSave} onCancel={null} />
-      </section>
-    );
-  }
-
-  // 설정 탭: 한 줄 요약 + [수정]. 수정 폼은 바텀 시트로 연다(기록 추가·수정과 같은 방식).
+/** 목표 수정 바텀 시트 */
+export function GoalSheet({ open, goal, currencyLocked, onSave, onClose, footer }: GoalSheetProps) {
+  const headingId = useId();
   return (
-    <section className="glass panel goal-row" aria-labelledby={titleId}>
-      <div className="goal-row__text">
-        <h2 id={titleId} className="goal-row__title">
-          목표 · {CURRENCIES[goal.currency].name} ({goal.currency})
+    <BottomSheet open={open} labelledBy={headingId} onClose={onClose}>
+      <div className="sheet__stack">
+        <h2 id={headingId} className="record-form__heading" tabIndex={-1} data-autofocus>
+          목표 수정
         </h2>
-        <p className="goal-row__amount">{formatForeign(goal.targetAmount, goal.currency)}</p>
+        <GoalForm goal={goal} currencyLocked={currencyLocked} onSave={onSave} onCancel={onClose} />
+        {footer}
       </div>
-      <button type="button" className="button button--small" onClick={() => setEditing(true)}>
-        수정
-      </button>
-
-      <BottomSheet open={editing} labelledBy={sheetHeadingId} onClose={() => setEditing(false)}>
-        <div className="sheet__stack">
-          <h2 id={sheetHeadingId} className="record-form__heading" tabIndex={-1} data-autofocus>
-            목표 수정
-          </h2>
-          <GoalForm
-            goal={goal}
-            currencyLocked={currencyLocked}
-            onSave={(next) => {
-              onSave(next);
-              setEditing(false);
-            }}
-            onCancel={() => setEditing(false)}
-          />
-        </div>
-      </BottomSheet>
-    </section>
+    </BottomSheet>
   );
 }
 
@@ -105,7 +82,6 @@ function GoalForm({ goal, currencyLocked, onSave, onCancel }: GoalFormProps) {
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      {goal === null && <p className="panel__lead">환전할 통화와 모으려는 외화 금액을 정해 주세요.</p>}
       <fieldset
         className="field"
         aria-describedby={errors.currency ? currencyErrorId : undefined}

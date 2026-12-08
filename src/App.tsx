@@ -1,24 +1,24 @@
 /**
- * 화면 배치: 하단 탭 3개(현황 / 기록 / 설정) + 기록 추가·수정 바텀 시트. (Figma "· 토스 스타일" 프레임)
- * 라우터 없이 탭 상태값 하나로 전환한다.
+ * 화면 배치: 하단 탭 2개(현황 / 기록) + 바텀 시트(기록 추가·수정, 목표 수정). (Figma "· 토스 스타일" 프레임)
+ * 라우터 없이 탭 상태값 하나로 전환한다. 모든 화면 맨 위에 앱 이름·마크(AppBar).
  *
  * 탭을 나눈 만큼 각 탭은 아이폰 한 화면(Safari 주소창 포함 393×659)에 스크롤 없이 들어가야 한다.
- * - 화면 높이(100dvh)에 고정한 세로 배치: 제목 → 내용 → 경고 문구(맨 아래, 탭 바 바로 위)
- * - 기록 탭은 목록 칸 안에서만 스크롤된다. 추가 버튼은 제목 줄 오른쪽 [＋ 추가]
+ * - 화면 높이(100dvh)에 고정한 세로 배치: 앱 이름 → 내용 → 경고 문구(맨 아래, 탭 바 바로 위)
+ * - 기록 탭은 목록 칸 안에서만 스크롤된다. 추가 버튼은 제목 줄 오른쪽 [＋ 추가], 백업은 목록 아래 한 줄
  * - 저장 결과 안내는 내용을 밀어내지 않도록 탭 바 위에 잠깐 뜨는 토스트로 보여 준다
  *
  * 앱 상태(목표 미설정 → 기록 없음 → 진행 중 → 목표 달성)에 따라 구성이 바뀐다.
- * - 목표 미설정: 탭 바 없이 목표 설정(+ 새 기기용 백업 불러오기)만
+ * - 목표 미설정(첫 화면): 탭 바 없이 목표 설정만 (+ 새 기기용 백업 불러오기). 저장하면 바로 현황 탭
  * - 기록 없음: 현황 탭은 "아직 기록이 없습니다" 안내만, 기록 탭은 빈 목록 + 제목 줄 [＋ 추가]
- * - 진행 중·목표 달성: 현황 탭에 누적 외화·달성률·요약 카드·보유 형태
+ * - 진행 중·목표 달성: 현황 탭에 누적 외화·달성률·가중평균 환율·보유 형태
  *
- * 경고 문구(NFR-01)는 세 탭 모두 맨 아래에 한 줄 요약으로 두고, 누르면 원문이 펼쳐진다.
+ * 경고 문구(NFR-01)는 모든 화면 맨 아래에 한 줄 요약으로 두고, 누르면 원문이 펼쳐진다.
  */
 import { useEffect, useState } from 'react';
 import BackupBar from './components/BackupBar';
 import DevTools from './components/DevTools';
-import FormulaDetails from './components/FormulaDetails';
-import GoalSetup from './components/GoalSetup';
+import AppBar from './components/Brand';
+import GoalSetup, { GoalSheet } from './components/GoalSetup';
 import MethodBreakdown from './components/MethodBreakdown';
 import PageHeader from './components/PageHeader';
 import RecordList from './components/RecordList';
@@ -54,13 +54,10 @@ export default function App() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [tab, setTab] = useState<TabKey>('status');
   const [sheet, setSheet] = useState<SheetState>(null);
+  const [goalSheetOpen, setGoalSheetOpen] = useState(false);
   /** 처음 열었을 때는 제목으로 포커스를 옮기지 않고, 탭을 바꿨을 때만 옮긴다 */
   const [navigated, setNavigated] = useState(false);
 
-  /**
-   * 모든 데이터 변경은 이 함수 하나를 거친다: 리듀서로 다음 데이터를 만들고 → 화면 갱신 → 바로 저장.
-   * (사용자 동작마다 한 번만 저장하도록 이펙트 대신 이벤트 처리 안에서 저장한다.)
-   */
   // 토스트는 잠깐만 띄운다. 환율 경고가 붙은 안내는 읽을 시간을 더 준다.
   useEffect(() => {
     if (notice === null) return;
@@ -68,6 +65,10 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  /**
+   * 모든 데이터 변경은 이 함수 하나를 거친다: 리듀서로 다음 데이터를 만들고 → 화면 갱신 → 바로 저장.
+   * (사용자 동작마다 한 번만 저장하도록 이펙트 대신 이벤트 처리 안에서 저장한다.)
+   */
   function dispatch(action: AppAction) {
     setNotice(null);
     const next = appReducer(data, action);
@@ -77,6 +78,7 @@ export default function App() {
     if (action.type === 'data/replace') {
       setRevision((r) => r + 1);
       setSheet(null);
+      setGoalSheetOpen(false);
     }
   }
 
@@ -132,7 +134,10 @@ export default function App() {
   const devTools = (
     <DevTools
       hasData={goal !== null || data.records.length > 0}
-      onLoadSample={() => dispatch({ type: 'data/replace', data: fr02SampleData() })}
+      onLoadSample={() => {
+        dispatch({ type: 'data/replace', data: fr02SampleData() });
+        setTab('status');
+      }}
       onReset={() => dispatch({ type: 'data/replace', data: emptyData() })}
     />
   );
@@ -145,17 +150,29 @@ export default function App() {
   );
 
   const toast = <Toast notice={notice} onDismiss={() => setNotice(null)} />;
+  const backup = <BackupBar data={data} onImport={importData} onNotice={setNotice} />;
 
-  // 목표 미설정: 탭 바 없이 목표 설정만 (폼이 길어 이 화면만은 페이지 스크롤을 허용한다)
+  // 목표 미설정(첫 화면): 탭 바 없이 목표 설정만. 저장하면 바로 현황 탭으로 들어간다.
   if (goal === null || summary === null) {
     return (
       <div className="app" data-state={appState} data-tabs="off">
         {storageNotice}
         <main className="app-main" key={revision}>
-          <PageHeader title="시작하기" meta="분할 환전 기록" focusOnMount={false} />
-          <GoalSetup goal={null} currencyLocked={false} onSave={(g) => dispatch({ type: 'goal/set', goal: g })} />
+          <AppBar />
+          <PageHeader
+            title="어떤 외화를 모을까요?"
+            meta="통화와 목표 금액을 정하면 바로 시작해요"
+            focusOnMount={false}
+            stacked
+          />
+          <GoalSetup
+            onSave={(g) => {
+              dispatch({ type: 'goal/set', goal: g });
+              setTab('status');
+            }}
+          />
           {/* F-08: 새 기기 등 목표가 없는 상태에서도 백업을 불러올 수 있게 */}
-          <BackupBar data={data} onImport={importData} />
+          {backup}
           <WarningBanner />
           {devTools}
         </main>
@@ -165,7 +182,6 @@ export default function App() {
   }
 
   const currency = goal.currency;
-  const toBackup = () => goTab('settings');
   const openAdd = () => setSheet({ mode: 'add' });
 
   return (
@@ -174,20 +190,14 @@ export default function App() {
       <main className="app-main" key={`${revision}-${tab}`}>
         {tab === 'status' && (
           <>
-            <PageHeader
-              title="환전 현황"
-              meta={
-                <>
-                  <span>
-                    {currency} · 기록 {data.records.length}건
-                  </span>
-                  <span className={`state-badge state-badge--${appState}`} title="현재 상태">
-                    {APP_STATE_LABELS[appState]}
-                  </span>
-                </>
+            <AppBar
+              right={
+                <span className={`state-badge state-badge--${appState}`} title="현재 상태">
+                  {APP_STATE_LABELS[appState]}
+                </span>
               }
-              focusOnMount={focusTitle}
             />
+            <PageHeader title="환전 현황" focusOnMount={focusTitle} hidden />
             <SummaryCards
               summary={summary}
               currency={currency}
@@ -196,14 +206,16 @@ export default function App() {
                 goTab('records');
                 openAdd();
               }}
+              onEditGoal={() => setGoalSheetOpen(true)}
             />
             <MethodBreakdown records={data.records} currency={currency} />
-            <WarningBanner onGoBackup={toBackup} />
+            <WarningBanner onGoBackup={() => goTab('records')} />
           </>
         )}
 
         {tab === 'records' && (
           <>
+            <AppBar />
             <PageHeader
               title="환전 기록"
               meta={`${data.records.length}건 · 오래된 순`}
@@ -226,22 +238,8 @@ export default function App() {
                 <p className="empty-state__hint">오른쪽 위 [＋ 추가]로 첫 환전을 기록해 보세요.</p>
               </div>
             )}
-            <WarningBanner onGoBackup={toBackup} />
-          </>
-        )}
-
-        {tab === 'settings' && (
-          <>
-            <PageHeader title="설정" meta="목표 · 백업 · 안내" focusOnMount={focusTitle} />
-            <GoalSetup
-              goal={goal}
-              currencyLocked={isCurrencyLocked(data)}
-              onSave={(g) => dispatch({ type: 'goal/set', goal: g })}
-            />
-            <BackupBar data={data} onImport={importData} />
-            <FormulaDetails currency={currency} summary={summary} />
+            {backup}
             <WarningBanner />
-            {devTools}
           </>
         )}
       </main>
@@ -256,6 +254,18 @@ export default function App() {
         onAdd={addRecord}
         onUpdate={editRecord}
         onDelete={deleteRecord}
+      />
+      <GoalSheet
+        open={goalSheetOpen}
+        goal={goal}
+        currencyLocked={isCurrencyLocked(data)}
+        onSave={(g) => {
+          dispatch({ type: 'goal/set', goal: g });
+          setGoalSheetOpen(false);
+          setNotice({ text: '목표를 수정했습니다.', tone: 'ok' });
+        }}
+        onClose={() => setGoalSheetOpen(false)}
+        footer={devTools}
       />
     </div>
   );

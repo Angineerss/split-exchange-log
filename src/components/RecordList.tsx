@@ -6,7 +6,7 @@
  * F-13: 건별 환율이 상식 범위를 크게 벗어난 기록에는 "금액을 다시 확인해 주세요" 경고를 남긴다.
  * 건별 환율은 저장하지 않고 매번 krw·foreign에서 계산하므로 수정·삭제 후에도 값이 어긋나지 않는다.
  */
-import { recordRate } from '../domain/calc';
+import { displayRate } from '../domain/calc';
 import { formatForeign, formatKrw, rateParts } from '../domain/format';
 import { sortByDate } from '../domain/records';
 import { METHOD_LABELS, UNCLASSIFIED_LABEL } from '../domain/types';
@@ -23,7 +23,7 @@ export default function RecordList({ records, currency, onSelect }: RecordListPr
   return (
     <ol className="glass record-list">
       {sortByDate(records).map((r) => {
-        const rate = recordRate(r, currency);
+        const rate = displayRate(r, currency);
         const rateText = rate === null ? null : rateParts(rate, currency);
         return (
           <li key={r.id}>

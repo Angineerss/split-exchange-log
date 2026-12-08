@@ -1,0 +1,16 @@
+{
+  "name": "환모아 · 분할 환전 기록",
+  "short_name": "환모아",
+  "description": "여러 번 나눠 환전한 기록으로 가중평균 환율, 누적 외화, 목표 달성률을 계산합니다.",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f9fc",
+  "theme_color": "#f7f9fc",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
