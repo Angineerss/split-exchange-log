@@ -1865,3 +1865,46 @@ fieldset:disabled .segmented__option span {
     font-size: 1.5rem;
   }
 }
+
+/* ───────── 현황 탭: 보통 높이 화면에서는 여유 있게 (Figma "현황 화면 간격 재디자인" 시안 A) ─────────
+   블록 사이 10px로 붙어 있고 아래에 빈 공간이 남던 것을 블록 사이·카드 안 여백으로 나눠 쓴다.
+   낮은 화면(아이폰 SE 등)은 위의 max-height 규칙대로 촘촘하게 둔다. */
+@media (min-height: 656px) {
+  .app[data-tab='status'] .hero {
+    margin-top: 14px;
+    gap: 10px;
+  }
+
+  .app[data-tab='status'] .hero__amount {
+    font-size: 2.875rem;
+  }
+
+  .app[data-tab='status'] .progress {
+    height: 10px;
+  }
+
+  .app[data-tab='status'] .rate-card {
+    margin-top: 18px;
+    padding: 18px 22px;
+  }
+
+  .app[data-tab='status'] .diff-row {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+
+  .app[data-tab='status'] .method-breakdown {
+    margin-top: 8px;
+    padding: 18px 22px;
+    gap: 14px;
+  }
+
+  .app[data-tab='status'] .stack-bar {
+    height: 12px;
+  }
+
+  .app[data-tab='status'] .method-legend__item,
+  .app[data-tab='status'] .method-amounts {
+    font-size: 0.875rem;
+  }
+}
