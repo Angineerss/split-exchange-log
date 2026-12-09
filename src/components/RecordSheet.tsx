@@ -36,6 +36,7 @@ export default function RecordSheet({ sheet, currency, onClose, onAdd, onUpdate,
             currency={currency}
             heading="환전 기록 추가"
             headingId={headingId}
+            allowPaste
             onCancel={onClose}
             onSubmit={onAdd}
           />

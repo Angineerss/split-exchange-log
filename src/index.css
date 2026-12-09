@@ -1908,3 +1908,210 @@ fieldset:disabled .segmented__option span {
     font-size: 0.875rem;
   }
 }
+
+/* ───────── 알림 붙여넣기 (기록 추가 시트, Figma "알림 붙여넣기 시안") ───────── */
+
+/* 붙여넣기 화면도 폼과 같은 세로 간격 */
+.paste-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ① 입구: 폼 맨 위 점선 상자 */
+.paste-entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px dashed rgba(41, 101, 249, 0.45);
+  border-radius: var(--radius-input);
+  background: var(--accent-soft);
+  text-align: left;
+  cursor: pointer;
+}
+
+.paste-entry:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.paste-entry__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--accent);
+}
+
+.paste-entry__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.paste-entry__title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.paste-entry__sub {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-sub);
+  word-break: keep-all;
+}
+
+.paste-entry__chevron {
+  flex: none;
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* ② 붙여넣기 화면 */
+.paste-view__head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -8px;
+}
+
+.paste-view__back {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text-sub);
+  cursor: pointer;
+}
+
+.paste-view__back:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.paste-view__lead {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--text-sub);
+  word-break: keep-all;
+}
+
+.paste-view__text {
+  min-height: 140px;
+  resize: vertical;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.paste-view__privacy {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-sub);
+}
+
+.paste-view__privacy::before {
+  content: '🔒 ';
+}
+
+.paste-view__guide {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(25, 31, 40, 0.035);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--text-sub);
+}
+
+.paste-view__guide-title {
+  font-weight: 700;
+}
+
+.paste-view__guide ul {
+  margin: 2px 0 0;
+  padding-left: 1.1em;
+}
+
+/* ③ 채운 뒤: 초록 안내 + 채운 칸은 연한 파랑 + "알림" 표시 */
+.fill-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 8px 10px 14px;
+  border-radius: 14px;
+  background: rgba(27, 138, 90, 0.1);
+}
+
+.fill-banner__check {
+  flex: none;
+  font-weight: 800;
+  color: var(--ok);
+}
+
+.fill-banner__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.fill-banner__title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.fill-banner__sub {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-sub);
+  word-break: keep-all;
+}
+
+.fill-banner__undo {
+  flex: none;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text-sub);
+  cursor: pointer;
+}
+
+.input.input--filled {
+  border-color: rgba(41, 101, 249, 0.4);
+  background: #eef3ff;
+}
+
+.segmented--filled {
+  box-shadow: inset 0 0 0 1px rgba(41, 101, 249, 0.4);
+  background: #eef3ff;
+}
+
+.fill-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 18px;
+  color: #fff;
+  vertical-align: 1px;
+}

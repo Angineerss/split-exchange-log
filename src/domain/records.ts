@@ -63,7 +63,7 @@ export function toFormInput(record: ExchangeRecord, currency: Currency): RecordF
 }
 
 /** 환율 칸에 채울 문자열: 소수 둘째 자리, 천 단위 쉼표 */
-function rateText(rate: number): string {
+export function rateText(rate: number): string {
   return new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(rate);
 }
 
