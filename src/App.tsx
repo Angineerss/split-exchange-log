@@ -57,6 +57,8 @@ export default function App() {
   const [saveFailed, setSaveFailed] = useState(false);
   /** 데이터를 통째로 바꾼 횟수. <main>의 key로 써서 열려 있던 수정 폼 등 화면 상태를 함께 초기화한다. */
   const [revision, setRevision] = useState(0);
+  /** 저장값 손상 안내는 데이터를 통째로 바꾸면(백업 불러오기·예시 데이터·초기화) 더 이상 맞지 않아 숨긴다 */
+  const [corruptedNoticeHidden, setCorruptedNoticeHidden] = useState(false);
   /** 토스트 안내 (저장·수정·삭제·불러오기 결과). 잠시 뒤, 또는 다음 동작이나 탭 이동 때 지운다. */
   const [notice, setNotice] = useState<Notice | null>(null);
   const [tab, setTab] = useState<TabKey>("status");
@@ -87,6 +89,7 @@ export default function App() {
     setSaveFailed(!saveData(next).ok);
     if (action.type === "data/replace") {
       setRevision((r) => r + 1);
+      setCorruptedNoticeHidden(true);
       setSheet(null);
       setGoalSheetOpen(false);
     }
@@ -160,7 +163,11 @@ export default function App() {
   const storageNotice = (
     <StorageNotice
       unavailable={!writable || saveFailed}
-      corruptedReason={initial.status === "corrupted" ? initial.reason : null}
+      corruptedReason={
+        initial.status === "corrupted" && !corruptedNoticeHidden
+          ? initial.reason
+          : null
+      }
     />
   );
 
