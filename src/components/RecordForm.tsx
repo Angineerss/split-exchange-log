@@ -10,12 +10,17 @@
  *       새 기록은 카드가 미리 골라져 있다. 고른 분류의 설명을 아래에 보여 준다.
  * F-12: 입력란 끝에 단위(원 / 원/100엔·원/유로), 두 칸을 넣으면 "받을 외화" 미리 보기.
  * F-13: 환율이 상식 범위를 크게 벗어나면 "금액을 다시 확인해 주세요" 경고. 저장은 막지 않는다.
+ *
+ * 알림 붙여넣기(새 기록만): 맨 위 [은행 알림 붙여넣기]를 누르면 같은 시트 안에서 붙여넣기 화면으로 바뀐다.
+ * [읽어 오기]를 누르면 읽은 값으로 칸을 채우고(연한 파랑 + "알림에서"), 사용자가 확인한 뒤 저장한다.
+ * 붙여 넣은 글은 이 기기에서만 읽는다(domain/notice.ts).
  */
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { CURRENCIES } from '../domain/currency';
-import { formatForeign } from '../domain/format';
-import { todayString } from '../domain/records';
+import { formatForeign, krwParts } from '../domain/format';
+import { noticeToFill, parseNotice } from '../domain/notice';
+import { rateText, todayString } from '../domain/records';
 import { METHOD_DESCRIPTIONS, METHOD_LABELS } from '../domain/types';
 import type { Currency, ExchangeMethod } from '../domain/types';
 import { RATE_CHECK_MESSAGE, previewForeign, validateRecordInput } from '../domain/validate';
@@ -35,6 +40,27 @@ interface RecordFormProps {
   /** F-07 수정 모드: [이 기록 삭제] */
   onDelete?: () => void;
   submitLabel?: string;
+  /** 새 기록: 맨 위에 [은행 알림 붙여넣기]를 둔다 */
+  allowPaste?: boolean;
+}
+
+type FillField = 'date' | 'krw' | 'rate' | 'method';
+
+const FILL_LABELS: Record<FillField, string> = { date: '날짜', krw: '낸 원화', rate: '환율', method: '환전 수단' };
+
+/** 이 원화·환율 칸 그대로 저장하면 쓸 받은 외화 (수정 전 원래 값, 또는 알림에 적힌 값) */
+interface Pinned {
+  krw: string;
+  rate: string;
+  foreign: number;
+}
+
+interface Snapshot {
+  date: string;
+  krw: string;
+  rate: string;
+  method: ExchangeMethod | null;
+  pinned: Pinned | null;
 }
 
 const FIELD_ORDER: RecordField[] = ['date', 'krw', 'rate'];
@@ -52,6 +78,7 @@ export default function RecordForm({
   initialForeign,
   onDelete,
   submitLabel = '기록 저장',
+  allowPaste = false,
 }: RecordFormProps) {
   const id = useId();
   const [date, setDate] = useState(() => initial?.date ?? todayString());
@@ -60,6 +87,25 @@ export default function RecordForm({
   // 새 기록은 카드를 미리 고른다. 예전 미분류 기록을 고칠 때는 비워 두고 고르게 한다.
   const [method, setMethod] = useState<ExchangeMethod | null>(initial ? initial.method : 'travel_card');
   const [errors, setErrors] = useState<FieldErrors<RecordField>>({});
+  const [pinned, setPinned] = useState<Pinned | null>(() =>
+    initial && initialForeign !== undefined ? { krw: initial.krw, rate: initial.rate, foreign: initialForeign } : null,
+  );
+  const [view, setView] = useState<'form' | 'paste'>('form');
+  const [pasteText, setPasteText] = useState('');
+  const [pasteError, setPasteError] = useState<string | null>(null);
+  const [filled, setFilled] = useState<ReadonlySet<FillField>>(new Set());
+  const [undo, setUndo] = useState<Snapshot | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const viewChanged = useRef(false);
+
+  // 붙여넣기 화면으로 가거나 돌아오면 제목으로 초점을 옮겨 화면이 바뀐 것을 알린다 (첫 표시는 시트가 맡는다)
+  useEffect(() => {
+    if (!viewChanged.current) {
+      viewChanged.current = true;
+      return;
+    }
+    headingRef.current?.focus();
+  }, [view]);
   const refs = {
     date: useRef<HTMLInputElement>(null),
     krw: useRef<HTMLInputElement>(null),
@@ -68,6 +114,47 @@ export default function RecordForm({
 
   function clearError(field: RecordField) {
     setErrors((prev) => ({ ...prev, [field]: undefined }));
+    if (filled.has(field)) {
+      const next = new Set(filled);
+      next.delete(field);
+      setFilled(next);
+    }
+  }
+
+  function applyNotice() {
+    const parsed = parseNotice(pasteText, currency, todayString());
+    const fill = noticeToFill(parsed, currency);
+    if (fill.krw === undefined && fill.rate === undefined) {
+      setPasteError(
+        parsed.otherCurrency
+          ? `${info.name}가 아닌 다른 외화 알림 같아요. ${info.name} 환전 알림을 붙여 넣어 주세요.`
+          : '알림에서 금액을 찾지 못했어요. 원화·외화 금액이 들어 있는 환전 완료 알림인지 확인해 주세요.',
+      );
+      return;
+    }
+    setUndo({ date, krw, rate, method, pinned });
+    const nextKrw = fill.krw !== undefined ? krwParts(fill.krw).value : krw;
+    const nextRate = fill.rate !== undefined ? rateText(fill.rate) : rate;
+    if (fill.date !== undefined) setDate(fill.date);
+    setKrw(nextKrw);
+    setRate(nextRate);
+    if (fill.method !== undefined) setMethod(fill.method);
+    setPinned(fill.foreign !== undefined ? { krw: nextKrw, rate: nextRate, foreign: fill.foreign } : null);
+    setFilled(new Set((['date', 'krw', 'rate', 'method'] as const).filter((k) => fill[k] !== undefined)));
+    setErrors({});
+    setPasteError(null);
+    setView('form');
+  }
+
+  function undoNotice() {
+    if (undo === null) return;
+    setDate(undo.date);
+    setKrw(undo.krw);
+    setRate(undo.rate);
+    setMethod(undo.method);
+    setPinned(undo.pinned);
+    setFilled(new Set());
+    setUndo(null);
   }
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -79,13 +166,23 @@ export default function RecordForm({
       if (first === 'date' || first === 'krw' || first === 'rate') refs[first].current?.focus();
       return;
     }
-    const unchanged = initial !== undefined && krw === initial.krw && rate === initial.rate;
-    onSubmit(unchanged && initialForeign !== undefined ? { ...result.value, foreign: initialForeign } : result.value);
+    onSubmit(pinnedApplies ? { ...result.value, foreign: pinned.foreign } : result.value);
   }
 
-  const preview = previewForeign(krw, rate, currency);
+  const pinnedApplies = pinned !== null && krw === pinned.krw && rate === pinned.rate;
+  const computed = previewForeign(krw, rate, currency);
+  const preview = computed && pinnedApplies ? { ...computed, foreign: pinned.foreign } : computed;
   const previewId = `${id}-preview`;
   const info = CURRENCIES[currency];
+  const fillClass = (field: FillField) => (filled.has(field) ? ' input--filled' : '');
+  const fillTag = (field: FillField) =>
+    filled.has(field) ? (
+      <span className="fill-tag">
+        <span aria-hidden="true">알림</span>
+        <span className="visually-hidden">(알림에서 채움)</span>
+      </span>
+    ) : null;
+  const missing = (['date', 'krw', 'rate'] as const).filter((f) => !filled.has(f));
 
   const fieldProps = (field: 'date' | 'krw' | 'rate') => ({
     id: `${id}-${field}`,
@@ -101,19 +198,124 @@ export default function RecordForm({
       </p>
     ) : null;
 
+  if (view === 'paste') {
+    return (
+      <div className="record-form paste-view">
+        <div className="paste-view__head">
+          <button
+            type="button"
+            className="paste-view__back"
+            aria-label="기록 입력으로 돌아가기"
+            onClick={() => {
+              setPasteError(null);
+              setView('form');
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <h2 id={headingId} ref={headingRef} className="record-form__heading" tabIndex={-1}>
+            은행 알림 붙여넣기
+          </h2>
+        </div>
+        <label className="paste-view__lead" htmlFor={`${id}-paste`}>
+          은행·카드 앱의 환전 완료 알림(문자·푸시)을 길게 눌러 복사한 뒤 아래에 붙여 넣으세요.
+        </label>
+        <textarea
+          id={`${id}-paste`}
+          className="input paste-view__text"
+          rows={5}
+          placeholder={
+            currency === 'EUR'
+              ? '예: 유로 충전 완료\n충전 300.00유로\n결제 457,500원 (환율 1,525.00)'
+              : '예: 엔화 충전 완료\n충전 50,000엔\n결제 459,800원 (적용환율 919.60)'
+          }
+          value={pasteText}
+          onChange={(e) => {
+            setPasteText(e.target.value);
+            setPasteError(null);
+          }}
+          aria-invalid={pasteError ? true : undefined}
+          aria-describedby={pasteError ? `${id}-paste-error` : undefined}
+        />
+        {pasteError && (
+          <p id={`${id}-paste-error`} className="field__error">
+            {pasteError}
+          </p>
+        )}
+        <p className="paste-view__privacy">붙여 넣은 글은 이 기기에서만 읽고 어디에도 보내지 않아요</p>
+        <div className="paste-view__guide">
+          <p className="paste-view__guide-title">이렇게 읽어요</p>
+          <ul>
+            <li>"원"이 붙은 금액 → 낸 원화</li>
+            <li>"{info.amountUnit}"가 붙은 금액 → 받은 외화</li>
+            <li>날짜(12/02) → 날짜, "카드·현찰·계좌" → 환전 수단</li>
+          </ul>
+        </div>
+        <button
+          type="button"
+          className="button button--primary button--block"
+          disabled={pasteText.trim() === ''}
+          onClick={applyNotice}
+        >
+          읽어 오기
+        </button>
+      </div>
+    );
+  }
+
   return (
     <form className="record-form" onSubmit={handleSubmit} noValidate aria-labelledby={headingId}>
-      <h2 id={headingId} className="record-form__heading" tabIndex={-1} data-autofocus>
+      <h2 id={headingId} ref={headingRef} className="record-form__heading" tabIndex={-1} data-autofocus>
         {heading}
       </h2>
 
+      {allowPaste && filled.size === 0 && (
+        <button type="button" className="paste-entry" onClick={() => setView('paste')}>
+          <span className="paste-entry__icon" aria-hidden="true">
+            <svg viewBox="0 0 20 23" width="20" height="23">
+              <path d="M7 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M7 3h6v3H7zM6.5 11h7M6.5 15H11" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <span className="paste-entry__text">
+            <span className="paste-entry__title">은행 알림 붙여넣기</span>
+            <span className="paste-entry__sub">환전 완료 알림을 복사해 오면 아래 칸을 채워요</span>
+          </span>
+          <span className="paste-entry__chevron" aria-hidden="true">
+            ›
+          </span>
+        </button>
+      )}
+
+      {filled.size > 0 && (
+        <div className="fill-banner" role="status">
+          <span className="fill-banner__check" aria-hidden="true">
+            ✓
+          </span>
+          <span className="fill-banner__text">
+            <span className="fill-banner__title">알림에서 {filled.size}칸을 채웠어요</span>
+            <span className="fill-banner__sub">
+              {missing.length > 0
+                ? `${missing.map((f) => FILL_LABELS[f]).join('·')}은 못 읽었어요. 직접 넣어 주세요`
+                : '파란 칸이 맞는지 확인하고 저장하세요'}
+            </span>
+          </span>
+          {undo && (
+            <button type="button" className="fill-banner__undo" onClick={undoNotice}>
+              되돌리기
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="field">
         <label className="field__label" htmlFor={`${id}-date`}>
-          날짜
+          날짜{fillTag('date')}
         </label>
         <input
           {...fieldProps('date')}
-          className="input"
+          className={`input${fillClass('date')}`}
           type="date"
           value={date}
           onChange={(e) => {
@@ -126,12 +328,12 @@ export default function RecordForm({
 
       <div className="field">
         <label className="field__label" htmlFor={`${id}-krw`}>
-          낸 원화
+          낸 원화{fillTag('krw')}
         </label>
         <div className="input-affix">
           <input
             {...fieldProps('krw')}
-            className="input input--affixed"
+            className={`input input--affixed${fillClass('krw')}`}
             type="text"
             inputMode="numeric"
             autoComplete="off"
@@ -151,12 +353,12 @@ export default function RecordForm({
 
       <div className="field">
         <label className="field__label" htmlFor={`${id}-rate`}>
-          환전한 환율
+          환전한 환율{fillTag('rate')}
         </label>
         <div className="input-affix">
           <input
             {...fieldProps('rate')}
-            className="input input--affixed input--rate"
+            className={`input input--affixed input--rate${fillClass('rate')}`}
             type="text"
             inputMode="decimal"
             autoComplete="off"
@@ -198,8 +400,8 @@ export default function RecordForm({
         className="field"
         aria-describedby={errors.method ? `${id}-method-error` : undefined}
       >
-        <legend className="field__label">환전 수단</legend>
-        <div className="segmented" style={{ '--segments': METHOD_OPTIONS.length } as CSSProperties}>
+        <legend className="field__label">환전 수단{fillTag('method')}</legend>
+        <div className={`segmented${filled.has('method') ? ' segmented--filled' : ''}`} style={{ '--segments': METHOD_OPTIONS.length } as CSSProperties}>
           {METHOD_OPTIONS.map((m) => (
             <label key={m} className="segmented__option">
               <input
