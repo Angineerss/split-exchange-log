@@ -24,7 +24,7 @@ export function BrandMark({ size = 28 }: { size?: number }) {
 }
 
 interface AppBarProps {
-  /** 오른쪽 끝 (예: 진행 상태 배지) */
+  /** 오른쪽 끝에 둘 것 (지금은 쓰지 않음) */
   right?: ReactNode;
 }
 

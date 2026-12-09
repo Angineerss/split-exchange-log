@@ -26,3 +26,6 @@ coverage
 *.njsproj
 *.sln
 *.sw?
+
+# 개인 정보(학번·이름)가 담긴 제출 문서 — 커밋하지 않는다
+docs/

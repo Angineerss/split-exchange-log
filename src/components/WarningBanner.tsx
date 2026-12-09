@@ -1,11 +1,11 @@
 /**
- * F-05 경고 문구 상시 표시 (NFR-01). 현황·기록·설정 세 탭 모두의 맨 아래(탭 바 바로 위)에 둔다
+ * F-05 경고 문구 상시 표시 (NFR-01). 첫 화면·현황·기록 탭 모두의 맨 아래(탭 바 바로 위)에 상자 없이 작은 글자 한 줄로 둔다
  * (정의서 검증 기준: "기록 입력 화면과 현황 화면을 열면 경고 문구가 보인다").
  *
  * 한 화면에 스크롤 없이 들어가도록 평소에는 한 줄 요약만 보이고, 누르면 요구사항정의서 문구 그대로인
  * 원문(WARNING_TEXT)이 펼쳐진다.
  *
- * F-08: 백업 버튼이 설정 탭에 있으므로, 현황·기록 탭에서는 [백업 ›] 링크를 붙여 바로 갈 수 있게 한다.
+ * F-08: 백업 버튼은 기록 탭에 있으므로, 현황 탭에서는 [백업하기 ›] 링크를 붙여 바로 갈 수 있게 한다.
  */
 import { useId, useState } from 'react';
 
@@ -41,7 +41,7 @@ export default function WarningBanner({ onGoBackup }: WarningBannerProps) {
         </button>
         {onGoBackup && (
           <button type="button" className="warning-banner__link" onClick={onGoBackup}>
-            백업 ›
+            백업하기 ›
           </button>
         )}
       </div>
