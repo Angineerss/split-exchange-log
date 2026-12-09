@@ -20,6 +20,8 @@
   --warn-text: #8a4b00;
   --warn-soft: #fff4e0;
   --ok: #1b8a5a;
+  /* 기준보다 더 낸 금액 (흰 바탕 대비 4.5:1 이상) */
+  --bad: #d92d20;
   --ok-soft: rgba(27, 138, 90, 0.1);
 
   --glass-bg: rgba(255, 255, 255, 0.42);
@@ -162,7 +164,7 @@ button {
 }
 
 .app[data-tabs='off'] .app-main {
-  flex: none;
+  flex: 1 0 auto;
   overflow: visible;
 }
 
@@ -261,25 +263,6 @@ button {
 
 .page-header__title:focus {
   outline: none;
-}
-
-.state-badge {
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  background: rgba(25, 31, 40, 0.06);
-  color: var(--text-sub);
-}
-
-.state-badge--in_progress {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.state-badge--goal_reached {
-  background: var(--ok-soft);
-  color: var(--ok);
 }
 
 .panel {
@@ -388,17 +371,14 @@ button {
   margin-bottom: 12px;
 }
 
-/* ───────── 경고 문구 (F-05): 한 줄 요약, 누르면 원문 ───────── */
+/* ───────── 경고 문구 (F-05): 상자 없이 작은 글자 한 줄, 누르면 원문 ───────── */
 
 .warning-banner {
-  padding: 0 6px 0 14px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.85);
-  border: 1px solid rgba(232, 160, 50, 0.35);
-  color: var(--warn-text);
-  font-size: 0.8125rem;
+  color: var(--text-sub);
+  font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.5;
+  text-align: center;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -406,28 +386,27 @@ button {
 .warning-banner__row {
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  flex-wrap: wrap;
+  column-gap: 2px;
 }
 
 .warning-banner__toggle {
-  flex: 1;
-  min-width: 0;
-  min-height: 40px;
-  display: flex;
+  min-height: 32px;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 0;
+  gap: 4px;
+  padding: 0 4px;
   border: 0;
   background: none;
   color: inherit;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .warning-banner__chevron {
-  font-size: 1rem;
+  font-size: 0.875rem;
   line-height: 1;
   transform: rotate(90deg);
   transition: transform 0.15s;
@@ -440,41 +419,38 @@ button {
 .warning-banner__toggle:focus-visible,
 .warning-banner__link:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 0;
   border-radius: 8px;
 }
 
 .warning-banner__link {
-  flex-shrink: 0;
-  min-height: 40px;
-  padding: 0 10px;
+  min-height: 32px;
+  padding: 0 4px;
   border: 0;
-  border-radius: 999px;
   background: none;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--accent);
   cursor: pointer;
   white-space: nowrap;
 }
 
+.warning-banner__link::before {
+  content: '· ';
+  color: var(--text-sub);
+  font-weight: 500;
+}
+
 .warning-banner__full {
-  padding: 0 8px 12px 0;
+  padding: 0 8px 6px;
 }
 
 /* ───────── 현황: 누적 외화 (F-03) ───────── */
 
 .hero {
-  padding: 16px 20px;
+  padding: 6px 4px 4px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.hero__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 8px;
 }
 
@@ -488,19 +464,20 @@ button {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  column-gap: 4px;
-  font-size: 2.25rem;
+  column-gap: 2px;
+  font-size: 2.75rem;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
 .hero__unit {
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   font-weight: 700;
-  opacity: 0.6;
+  color: var(--text-sub);
+  letter-spacing: 0;
 }
 
 .progress {
@@ -532,14 +509,17 @@ button {
   color: var(--text-sub);
 }
 
-.hero__pct {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--accent);
-  font-size: 0.9375rem;
-  font-weight: 800;
+.hero__status {
   white-space: nowrap;
+}
+
+.hero__status .badge {
+  margin-left: 6px;
+}
+
+.hero__pct {
+  color: var(--accent);
+  font-weight: 800;
 }
 
 [data-state='goal_reached'] .hero__pct {
@@ -563,11 +543,6 @@ button {
 .badge--over {
   background: var(--ok-soft);
   color: var(--ok);
-}
-
-.hero__reached {
-  color: var(--ok);
-  font-weight: 700;
 }
 
 /* "목표 …" (누르면 목표 수정 시트) */
@@ -595,7 +570,7 @@ button {
   border-radius: 6px;
 }
 
-/* 가중평균 환율 + 접힌 "은행 앱과 왜 다른가요?" (F-09) */
+/* 내 환율 + 접힌 "은행 앱과 왜 다른가요?" (F-09) */
 .rate-card__top {
   display: flex;
   align-items: center;
@@ -603,38 +578,9 @@ button {
   gap: 8px;
 }
 
-.info-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 32px;
-  margin: -6px -4px -6px 0;
-  padding: 0 4px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--accent);
-  font-size: 0.75rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
 
-.info-toggle__chevron {
-  font-size: 0.9375rem;
-  line-height: 1;
-  transform: rotate(90deg);
-  transition: transform 0.15s;
-}
 
-.info-toggle[aria-expanded='true'] .info-toggle__chevron {
-  transform: rotate(-90deg);
-}
 
-.info-toggle:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 0;
-}
 
 /* 펼친 설명은 아래 카드 위에 말풍선처럼 띄워 화면 높이를 늘리지 않는다 */
 .rate-card {
@@ -663,6 +609,160 @@ button {
 .rate-card__note[hidden] {
   display: none;
 }
+
+/* "은행 앱과 왜 다른가요?" 버튼 (내 환율 줄 오른쪽 끝의 작은 ?) — 누르는 영역은 32px 확보 */
+.info-dot {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -8px -6px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.info-dot__circle {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(41, 101, 249, 0.6);
+  line-height: 1;
+}
+
+.info-dot[aria-expanded='true'] .info-dot__circle {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.info-dot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 50%;
+}
+
+/* 내 환율 카드: "내 환율 920.00원/100엔" + 같은 크기의 "0.2% 더 냄 · 약 1,400원" */
+.my-rate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  min-width: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.my-rate__label {
+  color: var(--text-sub);
+  font-weight: 600;
+}
+
+.my-rate__value {
+  white-space: nowrap;
+}
+
+.my-rate__unit {
+  font-weight: 600;
+}
+
+/* 기준환율 비교 (Figma 블록 시안 A): "내 환율" 카드 안 구분선 아래 칸. 동그라미 화살표 + 두 줄.
+   빨강·초록은 아이콘과 강조 문구에만 */
+.diff-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(25, 31, 40, 0.08);
+}
+
+.diff-card__icon {
+  flex: none;
+  color: var(--text-sub);
+}
+
+.diff-card__icon circle {
+  fill: currentColor;
+  fill-opacity: 0.1;
+}
+
+.diff-card__icon path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.diff-card--worse .diff-card__icon,
+.diff-card--worse em {
+  color: var(--bad);
+}
+
+.diff-card--better .diff-card__icon,
+.diff-card--better em {
+  color: var(--ok);
+}
+
+.diff-card__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.diff-card__title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+
+.diff-card__title em {
+  font-style: normal;
+}
+
+.diff-card__sub {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.diff-card__mock {
+  position: absolute;
+  top: -7px;
+  right: 16px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 14px;
+  color: var(--warn-text);
+}
+
+.diff-card__muted {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-sub);
+}
+
+
+
+
+
 
 .card {
   min-width: 0;
@@ -727,7 +827,7 @@ button {
   word-break: keep-all;
 }
 
-/* ───────── 보유 형태 (F-11): 한 줄 막대 + 2열 범례 ───────── */
+/* ───────── 보유 형태 (F-11): 제목 줄 범례 + 한 줄 막대 + 금액 ───────── */
 
 .stack-bar {
   display: flex;
@@ -759,47 +859,46 @@ button {
   background: #a7b0bc;
 }
 
+.method-breakdown__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
 .method-legend {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
 }
 
 .method-legend__item {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
+  align-items: center;
+  gap: 5px;
   font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-sub);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .method-legend__dot {
   flex-shrink: 0;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 999px;
 }
 
-.method-legend__name {
-  flex: 1;
-  min-width: 0;
+.method-amounts {
   display: flex;
+  justify-content: space-between;
   flex-wrap: wrap;
-  column-gap: 6px;
-}
-
-.method-legend__label {
-  font-weight: 700;
-}
-
-.method-legend__amount {
+  gap: 2px 12px;
+  font-size: 0.8125rem;
   color: var(--text-sub);
-}
-
-.method-legend__share {
-  flex-shrink: 0;
-  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ───────── 기록 목록 (F-04) ───────── */
@@ -823,9 +922,9 @@ button {
 .record-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   width: 100%;
-  padding: 10px 8px 10px 12px;
+  padding: 10px 14px;
   border: 0;
   border-radius: 20px;
   background: transparent;
@@ -858,43 +957,74 @@ button {
   flex-wrap: wrap;
 }
 
-.record-row__chevron {
-  flex-shrink: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #a7b0bc;
-}
-
-.record-row__date {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.875rem;
+/* 수단 아이콘: 연한 동그라미 + 선 아이콘. 카드 파랑, 현금 초록, 계좌 보라, 미분류 회색 */
+.record-row__icon {
+  flex: none;
   color: var(--text-sub);
-  font-variant-numeric: tabular-nums;
 }
 
-.record-row__rate {
+.record-row__icon circle {
+  fill: currentColor;
+  fill-opacity: 0.1;
+}
+
+.record-row__icon path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.record-row__icon--travel_card {
+  color: var(--accent);
+}
+
+.record-row__icon--bank_cash {
+  color: var(--ok);
+}
+
+.record-row__icon--account {
+  color: #7a4fe0;
+}
+
+.record-row__title {
+  font-size: 1rem;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.record-row__sub {
   font-size: 0.8125rem;
   color: var(--text-sub);
   font-variant-numeric: tabular-nums;
 }
 
-.record-row__rate strong {
-  color: var(--text);
-  font-weight: 700;
+.record-row__bench {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.record-row__bench--worse {
+  color: var(--bad);
+}
+
+.record-row__bench--better {
+  color: var(--ok);
+}
+
+.record-row__bench--even {
+  color: var(--text-sub);
 }
 
 .record-row__foreign {
-  font-size: 1.0625rem;
-  font-weight: 800;
+  margin-left: auto;
+  font-size: 1rem;
+  font-weight: 700;
   letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-}
-
-.record-row__krw {
-  font-size: 0.875rem;
-  color: var(--text-sub);
   font-variant-numeric: tabular-nums;
 }
 
@@ -909,21 +1039,7 @@ button {
   word-break: keep-all;
 }
 
-.method-tag {
-  display: inline-block;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
-  color: var(--text);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
 
-.method-tag--none {
-  background: rgba(25, 31, 40, 0.05);
-  color: var(--text-sub);
-  font-weight: 500;
-}
 
 /* ───────── 하단 탭 바 ───────── */
 
@@ -1269,25 +1385,88 @@ fieldset:disabled .segmented__option span {
   outline-offset: 2px;
 }
 
-/* ───────── 백업 (F-08): 기록 탭 목록 아래 한 줄 ───────── */
+/* ───────── 백업 (F-08): 기록 탭 목록 아래 "백업 | 내보내기 | 불러오기 | 엑셀 저장" 한 상자 ───────── */
 
-.backup-row {
+.backup-box {
   display: flex;
+  align-items: center;
   gap: 8px;
+  padding: 4px 6px 4px 18px;
+  border-radius: 20px;
 }
 
-.button--chip {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 42px;
-  padding: 0 8px;
-  background: rgba(255, 255, 255, 0.75);
-  border-color: var(--line);
-  color: var(--text);
+.backup-box__title {
+  margin-right: auto;
   font-size: 0.875rem;
   font-weight: 700;
-  box-shadow: 0 2px 8px rgba(51, 77, 128, 0.06);
+  color: var(--text-sub);
+}
+
+.backup-box__actions {
+  display: flex;
+  align-items: center;
+}
+
+.backup-box__action {
+  position: relative;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 600;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+/* 버튼 사이 짧은 세로선 */
+.backup-box__action + .backup-box__action::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1px;
+  height: 14px;
+  transform: translateY(-50%);
+  background: rgba(25, 31, 40, 0.12);
+}
+
+.backup-box__action:disabled {
+  color: var(--text-sub);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.backup-box__action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* 첫 화면: "다른 기기에서 쓰던 기록이 있나요? 백업 불러오기" */
+.backup-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-sub);
+}
+
+.backup-link__action {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 4px;
+  border-radius: 8px;
+  font-weight: 700;
+  color: var(--accent);
+  cursor: pointer;
 }
 
 .file-button {
@@ -1453,12 +1632,12 @@ fieldset:disabled .segmented__option span {
   }
 
   .hero {
-    padding: 12px 16px;
+    padding: 2px 4px 0;
     gap: 6px;
   }
 
   .hero__amount {
-    font-size: 1.875rem;
+    font-size: 2.25rem;
   }
 
   .card {
@@ -1469,9 +1648,220 @@ fieldset:disabled .segmented__option span {
     font-size: 1.1875rem;
   }
 
+  .rate-card {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .diff-row {
+    gap: 10px;
+    margin-top: 7px;
+    padding-top: 8px;
+  }
+
+  .diff-card__icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .diff-card__title {
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+
+  .diff-card__sub {
+    line-height: 1.3;
+  }
+
+
   .panel {
     padding: 12px 16px;
     gap: 8px;
   }
 
+}
+
+/* ───────── 첫 화면 목표 설정 (Figma 첫 화면 시안): 큰 통화 카드 + 밑줄 금액 + 맨 아래 [시작하기] ───────── */
+
+.setup-form {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.setup-form .field {
+  margin: 0;
+}
+
+.currency-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.currency-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 16px;
+  border: 2px solid transparent;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 4px 16px rgba(25, 31, 40, 0.06);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.currency-card input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.currency-card__symbol {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  background: rgba(41, 101, 249, 0.1);
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.currency-card__name {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.currency-card__code {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-sub);
+}
+
+.currency-card__check {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  visibility: hidden;
+}
+
+.currency-card__check circle {
+  fill: var(--accent);
+}
+
+.currency-card__check path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.currency-card:has(input:checked) {
+  border-color: var(--accent);
+  background: #fff;
+}
+
+.currency-card:has(input:checked) .currency-card__check {
+  visibility: visible;
+}
+
+.currency-card:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 밑줄형 큰 금액 입력 */
+.amount-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  border-bottom: 2px solid rgba(25, 31, 40, 0.14);
+  transition: border-color 0.15s;
+}
+
+.amount-line:focus-within {
+  border-color: var(--accent);
+}
+
+.amount-line__input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0 8px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  outline: none;
+}
+
+.amount-line__input::placeholder {
+  color: rgba(25, 31, 40, 0.25);
+}
+
+.amount-line__input[aria-invalid='true'] {
+  color: var(--bad);
+}
+
+.amount-line__unit {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-sub);
+}
+
+.setup-form__bottom {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@media (max-height: 600px) {
+  .setup-form {
+    gap: 14px;
+  }
+
+  .app[data-tabs='off'] {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+  /* 낮은 화면: 기호를 이름 왼쪽으로 옮겨 카드 높이를 줄인다 */
+  .currency-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 10px;
+    align-items: center;
+    padding: 12px;
+  }
+
+  .currency-card__symbol {
+    grid-row: span 2;
+    width: 34px;
+    height: 34px;
+    margin-bottom: 0;
+    font-size: 1.0625rem;
+  }
+
+  .currency-card__name {
+    font-size: 1rem;
+  }
+
+  .currency-card__check {
+    top: 10px;
+    right: 10px;
+  }
+
+  .amount-line__input {
+    font-size: 1.5rem;
+  }
 }
