@@ -93,16 +93,21 @@ describe('F-07 기록 수정', () => {
     expect(original.krw).toBe(470_000); // 원본은 바뀌지 않는다
   });
 
-  it('수정 폼에는 원화와 건별 환율을 천 단위 쉼표가 들어간 문자열로 채운다 (수단 태그는 유지)', () => {
+  it('수정 폼에는 원화와 받은 외화를 천 단위 쉼표가 들어간 문자열로 채운다 (수단 태그는 유지)', () => {
     expect(toFormInput(original, 'JPY')).toEqual({
       date: '2026-11-16',
       krw: '470,000',
-      rate: '940.00',
+      foreign: '50,000',
       method: 'travel_card',
     });
-    expect(toFormInput({ ...original, krw: 1_600_000, foreign: 1_000.05 }, 'EUR').rate).toBe('1,599.92');
-    // 입력한 환율이 저장돼 있으면 계산값(915.33)이 아니라 입력값을 채운다
-    expect(toFormInput({ ...original, krw: 100_000, foreign: 10_925, rate: 915.37 }, 'JPY').rate).toBe('915.37');
+    expect(toFormInput({ ...original, krw: 1_600_000, foreign: 1_000.05 }, 'EUR').foreign).toBe('1,000.05');
+  });
+
+  it('예전에 환율로 넣은 기록은 원화·외화가 그대로면 환율을 유지하고, 바뀌면 지운다', () => {
+    const withRate = { ...original, krw: 100_000, foreign: 10_925, rate: 915.37 };
+    expect(updateRecord(withRate, { date: withRate.date, krw: 100_000, foreign: 10_925, method: 'bank_cash' }).rate).toBe(915.37);
+    expect(updateRecord(withRate, { date: withRate.date, krw: 100_000, foreign: 11_000, method: 'bank_cash' }).rate).toBeUndefined();
+    expect(updateRecord(original, { date: original.date, krw: 100_000, foreign: 10_925, rate: 915.37, method: 'travel_card' }).rate).toBe(915.37);
   });
 
   it.each([
@@ -127,7 +132,7 @@ describe('낸 원화 만 원 단위 입력', () => {
     expect(manToWonText('abc')).toBe('abc');
   });
   it('1원 미만은 소수가 남아 검증에서 걸림', () => {
-    const r = validateRecordInput({ date: '2026-11-02', krw: manToWonText('46.39001'), rate: '927.80', method: 'travel_card' }, 'JPY');
+    const r = validateRecordInput({ date: '2026-11-02', krw: manToWonText('46.39001'), foreign: '50000', method: 'travel_card' }, 'JPY');
     expect(r.ok).toBe(false);
   });
   it('원 → 만 원 칸 문자열 (수정·알림 붙여넣기)', () => {

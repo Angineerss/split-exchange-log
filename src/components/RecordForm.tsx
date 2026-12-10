@@ -3,12 +3,12 @@
  * 빈칸·0 이하·숫자 아님은 저장하지 않고 해당 칸 아래에 안내한다. 수정할 때도 같은 규칙을 쓴다.
  * 계좌·카드 번호 입력 칸은 두지 않는다 (NFR-01). 저장·취소 뒤 시트를 닫는 것은 부모가 한다.
  *
- * 입력은 [낸 원화 + 환전한 환율] 두 칸이다. 받은 외화는 환율로 계산해 "받을 외화"로 미리 보여 준다
- * (영수증·앱에 적힌 환율을 그대로 옮겨 적는 편이 받은 외화를 계산해 넣는 것보다 쉽기 때문).
+ * 입력은 [낸 원화 + 받은 외화] 두 칸이다 (교수님 피드백: 받은 외화를 기록하고 환율은 자동 계산).
+ * 두 값으로 계산한 "이번 환율"을 아래에 보여 준다.
  *
  * F-10: 환전 수단 [카드 / 계좌 / 현금] 중 하나를 꼭 고른다 — 바꾼 외화를 지금 어떤 형태로 들고 있는지(보유 형태).
  *       새 기록은 카드가 미리 골라져 있다. 고른 분류의 설명을 아래에 보여 준다.
- * F-12: 입력란 끝에 단위(원 / 원/100엔·원/유로), 두 칸을 넣으면 "받을 외화" 미리 보기.
+ * F-12: 입력란 끝에 단위(만 원 / 엔·유로), 두 칸을 넣으면 "이번 환율" 미리 보기.
  *       낸 원화는 만 원 단위로 입력한다 (50 → 500,000원, 46.39 → 463,900원). 칸 아래에 원 단위 금액을 보여 준다.
  *       저장 형식·검증은 그대로 원 단위라, 칸 문자열을 manToWonText로 바꿔 넘긴다.
  *       "만 원" 뒤 작은 ? 를 누르면 소액(만 원 미만)은 소수점으로 적는다는 안내가 펼쳐진다 (Esc로 닫힘).
@@ -18,20 +18,20 @@
  * [읽어 오기]를 누르면 읽은 값으로 칸을 채우고(연한 파랑 + "알림에서"), 사용자가 확인한 뒤 저장한다.
  * 붙여 넣은 글은 이 기기에서만 읽는다(domain/notice.ts).
  *
- * 그날 기준환율 참고(교수 피드백 "환율 추천"): 환율 칸 아래 "11월 2일 기준환율 918.60원/100엔 [넣기]".
- * 고른 날짜의 한국수출입은행 매매기준율(고시가 없으면 이전 영업일 값과 그 날짜)이고, [넣기]는 환율 칸을 채운다.
- * 실제 환전 환율은 보통 수수료만큼 더 높으므로, 넣은 뒤에는 영수증 환율과 다르면 고쳐 달라고 안내한다.
- * 요청에는 날짜만 담고, 받아 오지 못하면 줄을 숨긴다(직접 입력은 그대로).
+ * F-15 그날 기준환율 비교(추가 기능): 미리 보기 아래 "11월 2일 기준환율 916.13원/100엔보다 1.8% 싸게".
+ * 고른 날짜의 한국수출입은행 매매기준율(고시가 없으면 이전 영업일 값과 그 날짜)과 이번 환율을 비교한다.
+ * 요청에는 날짜만 담고, 받아 오지 못하면 줄을 숨긴다.
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { CURRENCIES } from '../domain/currency';
-import { formatForeign, formatKrw, formatMonthDay, formatRate } from '../domain/format';
+import { describeDiff } from '../domain/benchmark';
+import { foreignParts, formatKrw, formatMonthDay, formatRate } from '../domain/format';
 import { noticeToFill, parseNotice } from '../domain/notice';
-import { manToWonText, rateText, todayString, wonToManText } from '../domain/records';
+import { manToWonText, todayString, wonToManText } from '../domain/records';
 import { METHOD_DESCRIPTIONS, METHOD_LABELS } from '../domain/types';
 import type { Currency, ExchangeMethod } from '../domain/types';
-import { RATE_CHECK_MESSAGE, parseAmountText, previewForeign, validateRecordInput } from '../domain/validate';
+import { RATE_CHECK_MESSAGE, parseAmountText, previewRate, validateRecordInput } from '../domain/validate';
 import type { FieldErrors, RecordField, RecordFormInput, RecordValue } from '../domain/validate';
 import { useReferenceRate } from '../rates/useBenchmark';
 
@@ -44,8 +44,6 @@ interface RecordFormProps {
   onCancel: () => void;
   /** F-07 수정 모드: 기존 기록 값 */
   initial?: RecordFormInput;
-  /** F-07 수정 모드: 원래 받은 외화. 원화·환율 칸을 그대로 두고 저장하면 이 값을 유지한다(환율 반올림으로 1엔씩 바뀌지 않게) */
-  initialForeign?: number;
   /** F-07 수정 모드: [이 기록 삭제] */
   onDelete?: () => void;
   submitLabel?: string;
@@ -53,26 +51,18 @@ interface RecordFormProps {
   allowPaste?: boolean;
 }
 
-type FillField = 'date' | 'krw' | 'rate' | 'method';
+type FillField = 'date' | 'krw' | 'foreign' | 'method';
 
-const FILL_LABELS: Record<FillField, string> = { date: '날짜', krw: '낸 원화', rate: '환율', method: '환전 수단' };
-
-/** 이 원화·환율 칸 그대로 저장하면 쓸 받은 외화 (수정 전 원래 값, 또는 알림에 적힌 값) */
-interface Pinned {
-  krw: string;
-  rate: string;
-  foreign: number;
-}
+const FILL_LABELS: Record<FillField, string> = { date: '날짜', krw: '낸 원화', foreign: '받은 외화', method: '환전 수단' };
 
 interface Snapshot {
   date: string;
   krw: string;
-  rate: string;
+  foreign: string;
   method: ExchangeMethod | null;
-  pinned: Pinned | null;
 }
 
-const FIELD_ORDER: RecordField[] = ['date', 'krw', 'rate'];
+const FIELD_ORDER: RecordField[] = ['date', 'krw', 'foreign'];
 
 /** 시트의 수단 선택 순서 (Figma 기록 추가 시트 기준) */
 const METHOD_OPTIONS: readonly ExchangeMethod[] = ['travel_card', 'account', 'bank_cash'];
@@ -84,7 +74,6 @@ export default function RecordForm({
   onSubmit,
   onCancel,
   initial,
-  initialForeign,
   onDelete,
   submitLabel = '기록 저장',
   allowPaste = false,
@@ -96,13 +85,10 @@ export default function RecordForm({
     const won = initial ? parseAmountText(initial.krw) : null;
     return won?.kind === 'number' ? wonToManText(won.value) : '';
   });
-  const [rate, setRate] = useState(initial?.rate ?? '');
+  const [foreign, setForeign] = useState(initial?.foreign ?? '');
   // 새 기록은 카드를 미리 고른다. 예전 미분류 기록을 고칠 때는 비워 두고 고르게 한다.
   const [method, setMethod] = useState<ExchangeMethod | null>(initial ? initial.method : 'travel_card');
   const [errors, setErrors] = useState<FieldErrors<RecordField>>({});
-  const [pinned, setPinned] = useState<Pinned | null>(() =>
-    initial && initialForeign !== undefined ? { krw: krw, rate: initial.rate, foreign: initialForeign } : null,
-  );
   const [view, setView] = useState<'form' | 'paste'>('form');
   const [krwHelpOpen, setKrwHelpOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
@@ -123,12 +109,12 @@ export default function RecordForm({
   const refs = {
     date: useRef<HTMLInputElement>(null),
     krw: useRef<HTMLInputElement>(null),
-    rate: useRef<HTMLInputElement>(null),
+    foreign: useRef<HTMLInputElement>(null),
   };
 
   function clearError(field: RecordField) {
     setErrors((prev) => ({ ...prev, [field]: undefined }));
-    if (filled.has(field)) {
+    if (field !== 'method' && field !== 'rate' && filled.has(field)) {
       const next = new Set(filled);
       next.delete(field);
       setFilled(next);
@@ -142,19 +128,14 @@ export default function RecordForm({
     krwWonParsed.kind === 'number' && krwWonParsed.value > 0 && Number.isInteger(krwWonParsed.value)
       ? formatKrw(krwWonParsed.value)
       : null;
-  const referenceText = reference ? rateText(reference.rate) : null;
-
-  function applyReference() {
-    if (referenceText === null) return;
-    setRate(referenceText);
-    clearError('rate');
-    refs.rate.current?.focus();
-  }
+  const ratePreview = previewRate(krwWon, foreign, currency);
+  const suspicious = ratePreview?.suspicious ?? false;
+  const diff = reference && ratePreview ? describeDiff(((ratePreview.rate - reference.rate) * 100) / reference.rate) : null;
 
   function applyNotice() {
     const parsed = parseNotice(pasteText, currency, todayString());
     const fill = noticeToFill(parsed, currency);
-    if (fill.krw === undefined && fill.rate === undefined) {
+    if (fill.krw === undefined && fill.foreign === undefined) {
       setPasteError(
         parsed.otherCurrency
           ? `${info.name}가 아닌 다른 외화 알림 같아요. ${info.name} 환전 알림을 붙여 넣어 주세요.`
@@ -162,15 +143,12 @@ export default function RecordForm({
       );
       return;
     }
-    setUndo({ date, krw, rate, method, pinned });
-    const nextKrw = fill.krw !== undefined ? wonToManText(fill.krw) : krw;
-    const nextRate = fill.rate !== undefined ? rateText(fill.rate) : rate;
+    setUndo({ date, krw, foreign, method });
     if (fill.date !== undefined) setDate(fill.date);
-    setKrw(nextKrw);
-    setRate(nextRate);
+    if (fill.krw !== undefined) setKrw(wonToManText(fill.krw));
+    if (fill.foreign !== undefined) setForeign(foreignParts(fill.foreign, currency).value);
     if (fill.method !== undefined) setMethod(fill.method);
-    setPinned(fill.foreign !== undefined ? { krw: nextKrw, rate: nextRate, foreign: fill.foreign } : null);
-    setFilled(new Set((['date', 'krw', 'rate', 'method'] as const).filter((k) => fill[k] !== undefined)));
+    setFilled(new Set((['date', 'krw', 'foreign', 'method'] as const).filter((k) => fill[k] !== undefined)));
     setErrors({});
     setPasteError(null);
     setView('form');
@@ -180,28 +158,24 @@ export default function RecordForm({
     if (undo === null) return;
     setDate(undo.date);
     setKrw(undo.krw);
-    setRate(undo.rate);
+    setForeign(undo.foreign);
     setMethod(undo.method);
-    setPinned(undo.pinned);
     setFilled(new Set());
     setUndo(null);
   }
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const result = validateRecordInput({ date, krw: krwWon, rate, method }, currency);
+    const result = validateRecordInput({ date, krw: krwWon, foreign, method }, currency);
     if (!result.ok) {
       setErrors(result.errors);
       const first = FIELD_ORDER.find((f) => result.errors[f] !== undefined);
-      if (first === 'date' || first === 'krw' || first === 'rate') refs[first].current?.focus();
+      if (first === 'date' || first === 'krw' || first === 'foreign') refs[first].current?.focus();
       return;
     }
-    onSubmit(pinnedApplies ? { ...result.value, foreign: pinned.foreign } : result.value);
+    onSubmit(result.value);
   }
 
-  const pinnedApplies = pinned !== null && krw === pinned.krw && rate === pinned.rate;
-  const computed = previewForeign(krwWon, rate, currency);
-  const preview = computed && pinnedApplies ? { ...computed, foreign: pinned.foreign } : computed;
   const previewId = `${id}-preview`;
   const info = CURRENCIES[currency];
   const fillClass = (field: FillField) => (filled.has(field) ? ' input--filled' : '');
@@ -212,9 +186,9 @@ export default function RecordForm({
         <span className="visually-hidden">(알림에서 채움)</span>
       </span>
     ) : null;
-  const missing = (['date', 'krw', 'rate'] as const).filter((f) => !filled.has(f));
+  const missing = (['date', 'krw', 'foreign'] as const).filter((f) => !filled.has(f));
 
-  const fieldProps = (field: 'date' | 'krw' | 'rate') => ({
+  const fieldProps = (field: 'date' | 'krw' | 'foreign') => ({
     id: `${id}-${field}`,
     ref: refs[field],
     'aria-invalid': errors[field] ? true : undefined,
@@ -414,74 +388,69 @@ export default function RecordForm({
         {errorText('krw')}
       </div>
 
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-rate`}>
-          환전한 환율{fillTag('rate')}
-        </label>
-        <div className="input-affix">
-          <input
-            {...fieldProps('rate')}
-            className={`input input--affixed input--rate${fillClass('rate')}`}
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder={currency === 'EUR' ? '예: 1,520.30' : '예: 915.40'}
-            value={rate}
-            onChange={(e) => {
-              setRate(e.target.value);
-              clearError('rate');
-            }}
-            aria-describedby={
-              [errors.rate ? `${id}-rate-error` : null, previewId].filter(Boolean).join(' ') || undefined
-            }
-          />
-          <span className="input-affix__unit" aria-hidden="true">
-            {info.rateUnit}
-          </span>
-        </div>
-        {errorText('rate')}
-        {reference && (
-          <div className="ref-rate">
-            <p className="ref-rate__text">
-              {formatMonthDay(reference.date, reference.date !== date)} 기준환율{' '}
-              <strong>{formatRate(reference.rate, currency)}</strong>
-              {reference.mock && <span className="ref-rate__mock">시연용 가상값</span>}
-            </p>
-            {rate === referenceText ? (
-              <span className="ref-rate__done">넣었어요</span>
-            ) : (
-              <button
-                type="button"
-                className="ref-rate__fill"
-                onClick={applyReference}
-                aria-label={`환율 칸에 기준환율 ${formatRate(reference.rate, currency)} 넣기`}
-              >
-                넣기
-              </button>
-            )}
+        <div className="field">
+          <label className="field__label" htmlFor={`${id}-foreign`}>
+            받은 외화{fillTag('foreign')}
+          </label>
+          <div className="input-affix">
+            <input
+              {...fieldProps('foreign')}
+              className={`input input--affixed${fillClass('foreign')}`}
+              type="text"
+              inputMode={info.decimals === 0 ? 'numeric' : 'decimal'}
+              autoComplete="off"
+              placeholder={currency === 'EUR' ? '예: 300' : '예: 50,000'}
+              value={foreign}
+              onChange={(e) => {
+                setForeign(e.target.value);
+                clearError('foreign');
+              }}
+              aria-describedby={[errors.foreign ? `${id}-foreign-error` : null, previewId].filter(Boolean).join(' ') || undefined}
+            />
+            <span className="input-affix__unit" aria-hidden="true">
+              {info.amountUnit}
+            </span>
           </div>
-        )}
-        {reference && rate === referenceText && (
-          <p className="ref-rate__note">영수증·앱에 적힌 실제 환율과 다르면 고쳐 주세요</p>
-        )}
-      </div>
+          {errorText('foreign')}
+        </div>
 
-      <div id={previewId}>
-        <p className={preview?.suspicious ? 'rate-preview rate-preview--warn' : 'rate-preview'}>
-          <span>받을 외화</span>
-          {preview ? (
-            <strong>{formatForeign(preview.foreign, currency)}</strong>
+      <div id={previewId} className={suspicious ? 'rate-preview-box rate-preview-box--warn' : 'rate-preview-box'}>
+        <p className={suspicious ? 'rate-preview rate-preview--warn' : 'rate-preview'}>
+          <span>이번 환율</span>
+          {ratePreview ? (
+            <strong>{formatRate(ratePreview.rate, currency)}</strong>
           ) : (
-            <span>원화와 환율을 넣으면 계산돼요</span>
+            <span>원화와 외화를 넣으면 계산돼요</span>
           )}
         </p>
-        {preview?.suspicious && (
-          <p className="rate-warn">
-            ⚠ 평소 환율과 크게 다릅니다. {RATE_CHECK_MESSAGE}.
-            {currency === 'JPY' && ' (엔화 환율은 100엔당 원화예요)'}
+        {reference && (
+          <p className="ref-compare">
+            <span className="ref-compare__text">
+              {formatMonthDay(reference.date, reference.date !== date)} 기준환율 {formatRate(reference.rate, currency)}
+              {diff &&
+                (diff.tone === 'even' ? (
+                  <>
+                    과 <strong>같아요</strong>
+                  </>
+                ) : (
+                  <>
+                    보다{' '}
+                    <strong className={`ref-compare__diff ref-compare__diff--${diff.tone}`}>
+                      {diff.pct} {diff.tone === 'worse' ? '더 냄' : '싸게'}
+                    </strong>
+                  </>
+                ))}
+              {reference.mock && <span className="ref-compare__mock">시연용 가상값</span>}
+            </span>
           </p>
         )}
       </div>
+      {suspicious && (
+        <p className="rate-warn">
+          ⚠ 평소 환율과 크게 다릅니다. {RATE_CHECK_MESSAGE}.
+          {currency === 'JPY' && ' (엔화 환율은 100엔당 원화예요)'}
+        </p>
+      )}
 
       <fieldset
         className="field"
