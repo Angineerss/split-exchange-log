@@ -17,6 +17,7 @@
 import { useEffect, useState } from "react";
 import BackupBar from "./components/BackupBar";
 import DevTools from "./components/DevTools";
+import SampleLink from "./components/SampleLink";
 import AppBar from "./components/Brand";
 import GoalSetup, { GoalSheet } from "./components/GoalSetup";
 import MethodBreakdown from "./components/MethodBreakdown";
@@ -31,7 +32,8 @@ import type { TabKey } from "./components/TabBar";
 import Toast from "./components/Toast";
 import type { Notice } from "./components/Toast";
 import WarningBanner from "./components/WarningBanner";
-import { fr02SampleData } from "./dev/sampleData";
+import { sampleData } from "./dev/sampleData";
+import type { SampleKind } from "./dev/sampleData";
 import {
   appReducer,
   deriveAppState,
@@ -146,13 +148,16 @@ export default function App() {
   const benchmark = useBenchmark(data.records, goal?.currency ?? null);
   const focusTitle = navigated;
 
+  const loadSample = (kind: SampleKind) => {
+    dispatch({ type: "data/replace", data: sampleData(kind) });
+    setGoalSheetOpen(false);
+    setTab("status");
+  };
+
   const devTools = (
     <DevTools
       hasData={goal !== null || data.records.length > 0}
-      onLoadSample={() => {
-        dispatch({ type: "data/replace", data: fr02SampleData() });
-        setTab("status");
-      }}
+      onLoadSample={loadSample}
       onReset={() => dispatch({ type: "data/replace", data: emptyData() })}
     />
   );
@@ -188,13 +193,17 @@ export default function App() {
               setTab("status");
             }}
             // F-08: 새 기기 등 목표가 없는 상태에서도 백업을 불러올 수 있게 [시작하기] 위 한 줄 링크로
+            // 구현·시연 확인용: 직접 입력하지 않고 FR-02 예시로 바로 둘러보기 (배포본에서도 보임)
             beforeSubmit={
-              <BackupBar
-                data={data}
-                variant="link"
-                onImport={importData}
-                onNotice={setNotice}
-              />
+              <>
+                <SampleLink onLoad={() => loadSample("fr02")} />
+                <BackupBar
+                  data={data}
+                  variant="link"
+                  onImport={importData}
+                  onNotice={setNotice}
+                />
+              </>
             }
           />
           <WarningBanner />
