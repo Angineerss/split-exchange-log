@@ -48,6 +48,16 @@ export function formatRate(rate: number, currency: Currency): string {
   return join(rateParts(rate, currency));
 }
 
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+/** "2026-11-07" → "11월 7일", withWeekday면 "11월 7일(금)" */
+export function formatMonthDay(date: string, withWeekday = false): string {
+  const [, m, d] = date.split('-').map(Number);
+  const md = `${m}월 ${d}일`;
+  if (!withWeekday) return md;
+  return `${md}(${WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]})`;
+}
+
 /**
  * 달성률. 소수 첫째 자리까지 "내림"으로 표시한다.
  * 반올림하면 99.96%가 "100%"로 보여 목표를 다 모은 것처럼 착각할 수 있기 때문.

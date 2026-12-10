@@ -14,17 +14,23 @@
  * 알림 붙여넣기(새 기록만): 맨 위 [은행 알림 붙여넣기]를 누르면 같은 시트 안에서 붙여넣기 화면으로 바뀐다.
  * [읽어 오기]를 누르면 읽은 값으로 칸을 채우고(연한 파랑 + "알림에서"), 사용자가 확인한 뒤 저장한다.
  * 붙여 넣은 글은 이 기기에서만 읽는다(domain/notice.ts).
+ *
+ * 그날 기준환율 참고(교수 피드백 "환율 추천"): 환율 칸 아래 "11월 2일 기준환율 918.60원/100엔 [넣기]".
+ * 고른 날짜의 한국수출입은행 매매기준율(고시가 없으면 이전 영업일 값과 그 날짜)이고, [넣기]는 환율 칸을 채운다.
+ * 실제 환전 환율은 보통 수수료만큼 더 높으므로, 넣은 뒤에는 영수증 환율과 다르면 고쳐 달라고 안내한다.
+ * 요청에는 날짜만 담고, 받아 오지 못하면 줄을 숨긴다(직접 입력은 그대로).
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { CURRENCIES } from '../domain/currency';
-import { formatForeign, krwParts } from '../domain/format';
+import { formatForeign, formatMonthDay, formatRate, krwParts } from '../domain/format';
 import { noticeToFill, parseNotice } from '../domain/notice';
 import { rateText, todayString } from '../domain/records';
 import { METHOD_DESCRIPTIONS, METHOD_LABELS } from '../domain/types';
 import type { Currency, ExchangeMethod } from '../domain/types';
 import { RATE_CHECK_MESSAGE, previewForeign, validateRecordInput } from '../domain/validate';
 import type { FieldErrors, RecordField, RecordFormInput, RecordValue } from '../domain/validate';
+import { useReferenceRate } from '../rates/useBenchmark';
 
 interface RecordFormProps {
   currency: Currency;
@@ -119,6 +125,16 @@ export default function RecordForm({
       next.delete(field);
       setFilled(next);
     }
+  }
+
+  const reference = useReferenceRate(date, currency);
+  const referenceText = reference ? rateText(reference.rate) : null;
+
+  function applyReference() {
+    if (referenceText === null) return;
+    setRate(referenceText);
+    clearError('rate');
+    refs.rate.current?.focus();
   }
 
   function applyNotice() {
@@ -377,6 +393,30 @@ export default function RecordForm({
           </span>
         </div>
         {errorText('rate')}
+        {reference && (
+          <div className="ref-rate">
+            <p className="ref-rate__text">
+              {formatMonthDay(reference.date, reference.date !== date)} 기준환율{' '}
+              <strong>{formatRate(reference.rate, currency)}</strong>
+              {reference.mock && <span className="ref-rate__mock">시연용 가상값</span>}
+            </p>
+            {rate === referenceText ? (
+              <span className="ref-rate__done">넣었어요</span>
+            ) : (
+              <button
+                type="button"
+                className="ref-rate__fill"
+                onClick={applyReference}
+                aria-label={`환율 칸에 기준환율 ${formatRate(reference.rate, currency)} 넣기`}
+              >
+                넣기
+              </button>
+            )}
+          </div>
+        )}
+        {reference && rate === referenceText && (
+          <p className="ref-rate__note">영수증·앱에 적힌 실제 환율과 다르면 고쳐 주세요</p>
+        )}
       </div>
 
       <div id={previewId}>

@@ -1210,6 +1210,68 @@ form {
 }
 
 /* F-12 이번 환율, F-13 경고 */
+/* 환율 칸 아래 "그날 기준환율 … [넣기]" 참고 줄 */
+.ref-rate {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 12px;
+  background: rgba(242, 244, 246, 0.7);
+  font-size: 0.8125rem;
+  color: var(--text-sub);
+}
+
+.ref-rate__text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.ref-rate__text strong {
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.ref-rate__mock {
+  display: inline-block;
+  margin-left: 6px;
+  white-space: nowrap;
+  font-size: 0.6875rem;
+  color: var(--warn-text);
+}
+
+.ref-rate__fill,
+.ref-rate__done {
+  flex: none;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+}
+
+.ref-rate__fill {
+  background: var(--accent-soft);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.ref-rate__fill:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.ref-rate__done {
+  color: var(--text-sub);
+}
+
+.ref-rate__note {
+  margin: 6px 0 0 4px;
+  font-size: 0.75rem;
+  color: var(--text-sub);
+}
+
 .rate-preview {
   display: flex;
   align-items: center;
