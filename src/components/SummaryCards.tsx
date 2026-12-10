@@ -9,7 +9,7 @@
  * 요구사항의 네 값(누적 외화·가중평균 환율·달성률·남은 외화)이 모두 스크롤 없이 한 화면에 보인다.
  * 기록 0건이면 카드 대신 "아직 기록이 없습니다" 안내만 표시한다.
  */
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { describeDiff } from '../domain/benchmark';
 import type { Summary } from '../domain/calc';
 import { foreignParts, formatForeign, formatKrw, formatPercent, formatRate, rateParts } from '../domain/format';
@@ -109,6 +109,15 @@ export default function SummaryCards({
 }: SummaryCardsProps) {
   const noteId = useId();
   const [noteOpen, setNoteOpen] = useState(false);
+  // 말풍선이 열려 있을 때만 Esc로 닫는다 (? 를 다시 눌러도 닫힌다)
+  useEffect(() => {
+    if (!noteOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setNoteOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [noteOpen]);
   const goalText = `목표 ${formatForeign(targetAmount, currency)}`;
 
   if (summary.kind === 'empty') {
