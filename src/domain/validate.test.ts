@@ -7,16 +7,49 @@ import {
   foreignFromRate,
   isRateOutOfRange,
   previewForeign,
+  previewRate,
   validateGoalInput,
   validateRecordInput,
 } from './validate';
 import type { RecordFormInput } from './validate';
 
 function input(partial: Partial<RecordFormInput>): RecordFormInput {
-  return { date: '2026-11-20', krw: '450000', rate: '900', method: 'travel_card', ...partial };
+  return { date: '2026-11-20', krw: '450000', foreign: '50000', method: 'travel_card', ...partial };
 }
 
-describe('FR-01 예외: 잘못된 값은 저장하지 않고 해당 칸을 안내한다', () => {
+describe('FR-01 기본 입력: 낸 원화 + 받은 외화', () => {
+  it('원화 100,000 / 엔화 0 → 저장 거부, 받은 외화 칸에만 오류 (요구사항정의서 FR-01 검증 기준)', () => {
+    const result = validateRecordInput(input({ krw: '100000', foreign: '0' }), 'JPY');
+    if (result.ok) throw new Error('should fail');
+    expect(result.errors).toEqual({ foreign: MESSAGES.notPositive });
+  });
+
+  it('올바른 값은 그대로 통과 (환율은 저장하지 않음)', () => {
+    expect(validateRecordInput(input({ krw: '450,000', foreign: '50,000' }), 'JPY')).toEqual({
+      ok: true,
+      value: { date: '2026-11-20', krw: 450_000, foreign: 50_000, method: 'travel_card' },
+    });
+  });
+
+  it('빈칸·소수 자릿수 안내 (엔은 정수, 유로는 소수 둘째 자리)', () => {
+    const empty = validateRecordInput(input({ foreign: '' }), 'JPY');
+    expect(!empty.ok && empty.errors.foreign).toBe(MESSAGES.foreignEmpty);
+    const yen = validateRecordInput(input({ foreign: '50000.5' }), 'JPY');
+    expect(!yen.ok && yen.errors.foreign).toBe('엔화는 1엔 단위 정수로 입력해 주세요.');
+    const eur = validateRecordInput(input({ krw: '457500', foreign: '300.25' }), 'EUR');
+    expect(eur.ok && eur.value.foreign).toBe(300.25);
+  });
+
+  it('이번 환율 미리 보기 = 원화 ÷ 외화 × 기준 단위', () => {
+    expect(previewRate('450000', '50,000', 'JPY')).toEqual({ rate: 900, suspicious: false });
+    expect(previewRate('457500', '300', 'EUR')).toEqual({ rate: 1525, suspicious: false });
+    expect(previewRate('100000', '108,696', 'JPY')?.suspicious).toBe(true);
+    expect(previewRate('450000', '', 'JPY')).toBeNull();
+    expect(previewRate('450000', '0', 'JPY')).toBeNull();
+  });
+});
+
+describe('FR-01 예외 ("환율로 입력하기"): 잘못된 값은 저장하지 않고 해당 칸을 안내한다', () => {
   it('원화 100,000 / 환율 0 → 저장 거부, 환율 칸에만 오류', () => {
     const result = validateRecordInput(input({ krw: '100000', rate: '0' }), 'JPY');
     expect(result.ok).toBe(false);
@@ -53,7 +86,7 @@ describe('FR-01 예외: 잘못된 값은 저장하지 않고 해당 칸을 안�
   });
 
   it('빈칸은 칸마다 따로 안내한다', () => {
-    const result = validateRecordInput({ date: '', krw: '', rate: ' ', method: null }, 'JPY');
+    const result = validateRecordInput({ date: '', krw: '', foreign: '', rate: ' ', method: null }, 'JPY');
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.errors).toEqual({

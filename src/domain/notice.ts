@@ -12,7 +12,7 @@
  */
 import { CURRENCIES } from './currency';
 import type { Currency, ExchangeMethod } from './types';
-import { isValidDateString } from './validate';
+import { foreignFromRate, isValidDateString } from './validate';
 
 export interface NoticeParse {
   date?: string;
@@ -161,13 +161,13 @@ export interface NoticeFill {
   date?: string;
   krw?: number;
   rate?: number;
-  /** 알림에 적힌 받은 외화. 원화·환율 칸을 그대로 두고 저장하면 이 값을 쓴다(환율 반올림으로 1엔 달라지지 않게) */
+  /** 받은 외화: 알림에 적힌 값, 없으면 원화 + 환율로 계산한 값 */
   foreign?: number;
   method?: ExchangeMethod;
 }
 
 /**
- * 읽은 값을 폼의 두 칸(낸 원화 + 환율)에 맞춘다. 셋 중 둘이 있으면 나머지를 계산한다.
+ * 읽은 값을 폼 칸(낸 원화 + 받은 외화)에 맞춘다. 원화·환율·외화 셋 중 둘이 있으면 나머지를 계산한다.
  *   원화 + 외화 → 환율 = 원화 ÷ 외화 × 기준 단위 (소수 둘째 자리)
  *   환율 + 외화 → 원화 = 외화 × 환율 ÷ 기준 단위 (원 단위 반올림)
  */
@@ -184,7 +184,8 @@ export function noticeToFill(p: NoticeParse, currency: Currency): NoticeFill {
   if (p.date !== undefined) fill.date = p.date;
   if (krw !== undefined && Number.isInteger(krw)) fill.krw = krw;
   if (rate !== undefined) fill.rate = Math.round(rate * 100) / 100;
-  if (fill.krw !== undefined && fill.rate !== undefined && p.foreign !== undefined) fill.foreign = p.foreign;
+  if (p.foreign !== undefined) fill.foreign = p.foreign;
+  else if (fill.krw !== undefined && fill.rate !== undefined) fill.foreign = foreignFromRate(fill.krw, fill.rate, currency);
   if (p.method !== undefined) fill.method = p.method;
   return fill;
 }

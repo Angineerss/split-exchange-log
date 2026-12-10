@@ -91,6 +91,14 @@ describe('noticeToFill', () => {
     });
   });
 
+  it('원화 + 환율만 있으면 받은 외화를 계산한다 (받은 외화 칸을 채우려고)', () => {
+    expect(noticeToFill({ krw: 450_000, rate: 900, otherCurrency: false }, 'JPY')).toEqual({
+      krw: 450_000,
+      rate: 900,
+      foreign: 50_000,
+    });
+  });
+
   it('하나만 있으면 그 칸만 채운다', () => {
     expect(noticeToFill({ krw: 100_000, otherCurrency: false }, 'JPY')).toEqual({ krw: 100_000 });
   });

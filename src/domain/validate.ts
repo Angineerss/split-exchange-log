@@ -2,8 +2,10 @@
  * 입력 검증 (F-01, F-02 / FR-01 예외).
  * 빈칸·0 이하·숫자 아님은 저장하지 않고, 어느 칸이 잘못됐는지 칸별 메시지로 돌려준다.
  *
- * 기록 입력은 [낸 원화 + 환전한 환율]을 받고, 받은 외화는 환율로 계산해 최소 단위(1엔·1센트)로 반올림한다.
- * 저장 형식은 그대로 krw·foreign이라 계산(가중평균·누적)과 옛 데이터·백업 파일은 바뀌지 않는다.
+ * 기록 입력은 기본이 [낸 원화 + 받은 외화]다 (FR-01, 12/10 교수님 피드백으로 "환전한 환율" 입력에서 되돌림).
+ * 이번 환율은 두 값으로 계산해 미리 보여 준다(previewRate).
+ * (rate를 넘기면 [낸 원화 + 환전한 환율]로도 검증한다. 지금 화면은 쓰지 않음 — 받은 외화는 환율로 계산해
+ * 최소 단위(1엔·1센트)로 반올림한다(이때 입력한 환율도 함께 저장). 저장 형식은 그대로 krw·foreign(+rate)이다.
  */
 import { displayRate } from './calc';
 import { CURRENCIES, fromMinor, isCurrency } from './currency';
@@ -22,6 +24,7 @@ export const MESSAGES = {
   dateEmpty: '날짜를 입력해 주세요.',
   dateInvalid: '날짜를 YYYY-MM-DD 형식의 실제 날짜로 입력해 주세요.',
   krwEmpty: '낸 원화를 입력해 주세요.',
+  foreignEmpty: '받은 외화를 입력해 주세요.',
   rateEmpty: '환전한 환율을 입력해 주세요.',
   rateDecimals: '환율은 소수 둘째 자리까지 입력해 주세요.',
   rateTooSmall: '이 금액·환율로는 받을 외화가 0이 됩니다. 다시 확인해 주세요.',
@@ -96,14 +99,17 @@ function checkAmount(
 
 /* ───────── 환전 기록 (F-02, FR-01) ───────── */
 
-export type RecordField = 'date' | 'krw' | 'rate' | 'method';
+export type RecordField = 'date' | 'krw' | 'foreign' | 'rate' | 'method';
 
 /** 입력 폼의 원본 값 (문자열 그대로) */
 export interface RecordFormInput {
   date: string;
+  /** 낸 원화 (원 단위 문자열. 폼은 만 원 칸을 manToWonText로 바꿔 넘긴다) */
   krw: string;
-  /** 환전한 환율 (JPY는 원/100엔, EUR는 원/유로) */
-  rate: string;
+  /** 받은 외화 (JPY는 엔, EUR는 유로) */
+  foreign: string;
+  /** "환율로 입력하기"일 때만: 환전한 환율 (JPY는 원/100엔, EUR는 원/유로). 있으면 foreign 대신 이 값으로 계산한다 */
+  rate?: string;
   method: ExchangeMethod | null;
 }
 
@@ -112,8 +118,8 @@ export interface RecordValue {
   date: string;
   krw: number;
   foreign: number;
-  /** 입력한 환율 */
-  rate: number;
+  /** 환율로 입력했을 때 그 환율 */
+  rate?: number;
   method: ExchangeMethod;
 }
 
@@ -139,19 +145,30 @@ export function validateRecordInput(
   const krw = checkAmount(input.krw, MESSAGES.krwEmpty, 0, MESSAGES.krwDecimals);
   if (!krw.ok) errors.krw = krw.message;
 
-  const rate = checkAmount(input.rate, MESSAGES.rateEmpty, 2, MESSAGES.rateDecimals);
-  if (!rate.ok) errors.rate = rate.message;
+  let foreign: number | null = null;
+  let rate: number | undefined;
+  if (input.rate !== undefined) {
+    const r = checkAmount(input.rate, MESSAGES.rateEmpty, 2, MESSAGES.rateDecimals);
+    if (!r.ok) errors.rate = r.message;
+    else if (krw.ok) {
+      const f = foreignFromRate(krw.value, r.value, currency);
+      if (f > 0) {
+        foreign = f;
+        rate = r.value;
+      } else errors.rate = MESSAGES.rateTooSmall;
+    }
+  } else {
+    const f = checkAmount(input.foreign, MESSAGES.foreignEmpty, CURRENCIES[currency].decimals, FOREIGN_DECIMALS_MESSAGE[currency]);
+    if (!f.ok) errors.foreign = f.message;
+    else foreign = f.value;
+  }
 
   if (input.method === null) errors.method = MESSAGES.methodMissing;
 
-  let foreign = 0;
-  if (krw.ok && rate.ok) {
-    foreign = foreignFromRate(krw.value, rate.value, currency);
-    if (!(foreign > 0)) errors.rate = MESSAGES.rateTooSmall;
-  }
-
-  if (krw.ok && rate.ok && input.method !== null && Object.values(errors).every((e) => e === undefined)) {
-    return { ok: true, value: { date, krw: krw.value, foreign, rate: rate.value, method: input.method } };
+  if (krw.ok && foreign !== null && input.method !== null && Object.values(errors).every((e) => e === undefined)) {
+    const value: RecordValue = { date, krw: krw.value, foreign, method: input.method };
+    if (rate !== undefined) value.rate = rate;
+    return { ok: true, value };
   }
   return { ok: false, errors };
 }
@@ -197,17 +214,33 @@ export function validateGoalInput(
 
 /* ───────── 입력 중 받을 외화 미리 보기 (F-12, F-13) ───────── */
 
-export interface ForeignPreview {
-  /** 지금 입력값으로 계산한 받을 외화 */
-  foreign: number;
+export interface RatePreview {
+  /** 지금 입력값으로 계산한 이번 환율 (JPY는 원/100엔, EUR는 원/유로) */
+  rate: number;
   /** F-13 환율이 상식 범위를 크게 벗어남 → "금액을 다시 확인해 주세요" */
   suspicious: boolean;
 }
 
 /**
- * 입력 중인 문자열로 받을 외화를 미리 계산한다. 두 칸 모두 0보다 큰 숫자일 때만 값을 돌려주고,
+ * 입력 중인 문자열(원 단위 원화, 외화)로 이번 환율을 미리 계산한다. 두 칸 모두 0보다 큰 숫자일 때만 값을 돌려주고,
  * 아직 덜 입력했거나 잘못된 값이면 null (오류 안내는 저장할 때 validateRecordInput이 맡는다).
  */
+export function previewRate(krwText: string, foreignText: string, currency: Currency): RatePreview | null {
+  const krw = parseAmountText(krwText);
+  const foreign = parseAmountText(foreignText);
+  if (krw.kind !== 'number' || foreign.kind !== 'number') return null;
+  if (krw.value <= 0 || foreign.value <= 0) return null;
+  const rate = (krw.value * CURRENCIES[currency].rateBase) / foreign.value;
+  return { rate, suspicious: isRateOutOfRange(rate, currency) };
+}
+
+export interface ForeignPreview {
+  /** 지금 입력값(원화 + 환율)으로 계산한 받을 외화 */
+  foreign: number;
+  suspicious: boolean;
+}
+
+/** "환율로 입력하기"일 때: 원화 + 환율로 받을 외화를 미리 계산한다 */
 export function previewForeign(krwText: string, rateText: string, currency: Currency): ForeignPreview | null {
   const krw = parseAmountText(krwText);
   const rate = parseAmountText(rateText);

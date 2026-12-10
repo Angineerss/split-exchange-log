@@ -1,6 +1,5 @@
 /** 기록 생성·수정·정렬 도우미 */
-import { displayRate } from './calc';
-import { krwParts } from './format';
+import { foreignParts, krwParts } from './format';
 import type { Currency, ExchangeRecord } from './types';
 import { parseAmountText } from './validate';
 import type { RecordFormInput, RecordValue } from './validate';
@@ -24,7 +23,7 @@ export function createRecord(
     date: value.date,
     krw: value.krw,
     foreign: value.foreign,
-    rate: value.rate,
+    ...(value.rate !== undefined ? { rate: value.rate } : {}),
     method: value.method,
     createdAt: (options.now ?? new Date()).toISOString(),
   };
@@ -35,30 +34,29 @@ export function createRecord(
  * (같은 날짜 안에서 처음 입력한 순서가 유지되도록).
  */
 export function updateRecord(record: ExchangeRecord, value: RecordValue): ExchangeRecord {
+  // 환율로 입력했으면 그 환율을 저장. 외화로 입력했으면, 원화·외화가 그대로일 때만 예전 환율(rate)을 유지한다
+  const { rate, ...rest } = record;
+  const keepRate = rate !== undefined && value.krw === record.krw && value.foreign === record.foreign;
+  const nextRate = value.rate ?? (keepRate ? rate : undefined);
   return {
-    ...record,
+    ...rest,
+    ...(nextRate !== undefined ? { rate: nextRate } : {}),
     date: value.date,
     krw: value.krw,
     foreign: value.foreign,
-    rate: value.rate,
     method: value.method,
   };
 }
 
 /**
- * F-07 수정: 저장된 기록을 입력 폼 값(문자열)으로 되돌린다. 환율 칸에는 입력했던 환율을 채운다
- * (예전 기록은 krw·foreign으로 계산해 소수 둘째 자리로). 천 단위 쉼표를 넣어 읽기 쉽게 하며,
- * validateRecordInput이 쉼표를 허용하므로 그대로 다시 저장할 수 있다.
- *
- * 예전 기록은 환율을 둘째 자리로 반올림해 채우므로 다시 계산한 외화가 원래와 1엔(1센트) 다를 수 있다.
- * 그래서 수정 폼은 원화·환율 칸을 그대로 두고 저장하면 원래 외화를 유지한다(RecordForm).
+ * F-07 수정: 저장된 기록을 입력 폼 값(문자열)으로 되돌린다. 원화·받은 외화를 천 단위 쉼표가 들어간 문자열로 채우며,
+ * validateRecordInput이 쉼표를 허용하므로 그대로 다시 저장하면 원래 값과 같다.
  */
 export function toFormInput(record: ExchangeRecord, currency: Currency): RecordFormInput {
-  const rate = displayRate(record, currency);
   return {
     date: record.date,
     krw: krwParts(record.krw).value,
-    rate: rate === null ? '' : rateText(rate),
+    foreign: foreignParts(record.foreign, currency).value,
     method: record.method,
   };
 }
