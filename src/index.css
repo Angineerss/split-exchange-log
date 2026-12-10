@@ -2025,6 +2025,16 @@ fieldset:disabled .segmented__option span {
   .app[data-tab='status'] .method-amounts {
     font-size: 0.875rem;
   }
+
+  /* 수단 3가지(카드·현금·계좌)면 범례가 "보유 형태" 옆에 한 줄로 들어가도록 조금 작게 */
+  .app[data-tab='status'] .method-legend:has(> :nth-child(3)) {
+    gap: 2px 8px;
+  }
+
+  .app[data-tab='status'] .method-legend:has(> :nth-child(3)) .method-legend__item {
+    gap: 4px;
+    font-size: 0.75rem;
+  }
 }
 
 /* ───────── 알림 붙여넣기 (기록 추가 시트, Figma "알림 붙여넣기 시안") ───────── */
