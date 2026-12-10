@@ -9,6 +9,7 @@
  * F-10: 환전 수단 [카드 / 계좌 / 현금] 중 하나를 꼭 고른다 — 바꾼 외화를 지금 어떤 형태로 들고 있는지(보유 형태).
  *       새 기록은 카드가 미리 골라져 있다. 고른 분류의 설명을 아래에 보여 준다.
  * F-12: 입력란 끝에 단위(원 / 원/100엔·원/유로), 두 칸을 넣으면 "받을 외화" 미리 보기.
+ *       낸 원화는 넣은 금액을 만 원 단위로 읽어 단위 자리에 보여 준다 (500000 → "50만 원"). 자릿수 실수를 줄이려고.
  * F-13: 환율이 상식 범위를 크게 벗어나면 "금액을 다시 확인해 주세요" 경고. 저장은 막지 않는다.
  *
  * 알림 붙여넣기(새 기록만): 맨 위 [은행 알림 붙여넣기]를 누르면 같은 시트 안에서 붙여넣기 화면으로 바뀐다.
@@ -23,12 +24,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { CURRENCIES } from '../domain/currency';
-import { formatForeign, formatMonthDay, formatRate, krwParts } from '../domain/format';
+import { formatForeign, formatKrwKorean, formatMonthDay, formatRate, krwParts } from '../domain/format';
 import { noticeToFill, parseNotice } from '../domain/notice';
 import { rateText, todayString } from '../domain/records';
 import { METHOD_DESCRIPTIONS, METHOD_LABELS } from '../domain/types';
 import type { Currency, ExchangeMethod } from '../domain/types';
-import { RATE_CHECK_MESSAGE, previewForeign, validateRecordInput } from '../domain/validate';
+import { RATE_CHECK_MESSAGE, parseAmountText, previewForeign, validateRecordInput } from '../domain/validate';
 import type { FieldErrors, RecordField, RecordFormInput, RecordValue } from '../domain/validate';
 import { useReferenceRate } from '../rates/useBenchmark';
 
@@ -128,6 +129,9 @@ export default function RecordForm({
   }
 
   const reference = useReferenceRate(date, currency);
+  const krwParsed = parseAmountText(krw);
+  const krwReading = krwParsed.kind === 'number' ? formatKrwKorean(krwParsed.value) : null;
+  const krwUnit = krwReading ?? '원';
   const referenceText = reference ? rateText(reference.rate) : null;
 
   function applyReference() {
@@ -350,6 +354,7 @@ export default function RecordForm({
           <input
             {...fieldProps('krw')}
             className={`input input--affixed${fillClass('krw')}`}
+            style={{ paddingRight: `max(3.2em, ${krwUnit.length * 0.62 + 1.6}em)` }}
             type="text"
             inputMode="numeric"
             autoComplete="off"
@@ -359,9 +364,10 @@ export default function RecordForm({
               setKrw(e.target.value);
               clearError('krw');
             }}
+            aria-describedby={[errors.krw ? `${id}-krw-error` : null, `${id}-krw-reading`].filter(Boolean).join(' ')}
           />
-          <span className="input-affix__unit" aria-hidden="true">
-            원
+          <span className="input-affix__unit" id={`${id}-krw-reading`}>
+            {krwUnit}
           </span>
         </div>
         {errorText('krw')}

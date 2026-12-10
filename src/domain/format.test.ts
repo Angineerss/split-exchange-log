@@ -8,7 +8,7 @@ import {
   formatRate,
   rateParts,
 } from './format';
-import { formatMonthDay } from './format';
+import { formatKrwKorean, formatMonthDay } from './format';
 
 describe('표시 형식', () => {
   it('금액은 천 단위 구분 기호를 쓴다', () => {
@@ -50,5 +50,21 @@ describe('formatMonthDay', () => {
     expect(formatMonthDay('2026-11-02')).toBe('11월 2일');
     expect(formatMonthDay('2026-11-07', true)).toBe('11월 7일(토)');
     expect(formatMonthDay('2026-11-06', true)).toBe('11월 6일(금)');
+  });
+});
+
+describe('formatKrwKorean', () => {
+  it('만·억 단위로 읽기', () => {
+    expect(formatKrwKorean(500_000)).toBe('50만 원');
+    expect(formatKrwKorean(463_900)).toBe('46만 3,900원');
+    expect(formatKrwKorean(9_000)).toBe('9,000원');
+    expect(formatKrwKorean(120_000_000)).toBe('1억 2,000만 원');
+    expect(formatKrwKorean(100_005_000)).toBe('1억 5,000원');
+    expect(formatKrwKorean(12_345_678)).toBe('1,234만 5,678원');
+  });
+  it('0 이하·소수는 null', () => {
+    expect(formatKrwKorean(0)).toBeNull();
+    expect(formatKrwKorean(-5)).toBeNull();
+    expect(formatKrwKorean(1.5)).toBeNull();
   });
 });
