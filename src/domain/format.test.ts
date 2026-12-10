@@ -8,6 +8,7 @@ import {
   formatRate,
   rateParts,
 } from './format';
+import { formatMonthDay } from './format';
 
 describe('표시 형식', () => {
   it('금액은 천 단위 구분 기호를 쓴다', () => {
@@ -41,5 +42,13 @@ describe('표시 형식', () => {
   it('내보낸 시각은 기기 시간대 YYYY-MM-DD HH:mm, 읽을 수 없으면 null', () => {
     expect(formatDateTime(new Date(2026, 11, 3, 22, 5).toISOString())).toBe('2026-12-03 22:05');
     expect(formatDateTime('not a date')).toBeNull();
+  });
+});
+
+describe('formatMonthDay', () => {
+  it('월·일, 요일 붙이기', () => {
+    expect(formatMonthDay('2026-11-02')).toBe('11월 2일');
+    expect(formatMonthDay('2026-11-07', true)).toBe('11월 7일(토)');
+    expect(formatMonthDay('2026-11-06', true)).toBe('11월 6일(금)');
   });
 });

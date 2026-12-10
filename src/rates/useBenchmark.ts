@@ -5,9 +5,10 @@
  * - 지난 날짜의 고시 환율은 바뀌지 않으므로 localStorage에 저장해 두고 다시 묻지 않는다.
  *   (환전 기록과는 다른 키에 두며, 백업 파일에도 넣지 않는다. 지워져도 다시 받으면 된다.)
  * - 오늘 값(오전 11시 전에는 비어 있음)과 개발 서버의 가상 환율은 저장하지 않는다.
+ * - 같은 표를 기록 폼의 "그날 기준환율 [넣기]" 참고 줄(useReferenceRate)도 쓴다.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { compareWithBenchmark, datesToFetch } from '../domain/benchmark';
+import { compareWithBenchmark, datesToFetch, rateOn } from '../domain/benchmark';
 import type { BenchmarkResult, RateTable } from '../domain/benchmark';
 import { todayString } from '../domain/records';
 import type { Currency, ExchangeRecord } from '../domain/types';
@@ -48,11 +49,6 @@ async function fetchDay(date: string, signal: AbortSignal): Promise<DayRates> {
   return (await res.json()) as DayRates;
 }
 
-export type BenchmarkView =
-  | { status: 'loading' }
-  | { status: 'error' }
-  | { status: 'ok'; result: BenchmarkResult; mock: boolean };
-
 interface Loaded {
   key: string;
   table: RateTable;
@@ -60,13 +56,10 @@ interface Loaded {
   mock: boolean;
 }
 
-/** 기록이 없거나 목표가 없으면 null */
-export function useBenchmark(
-  records: readonly ExchangeRecord[],
-  currency: Currency | null,
-): BenchmarkView | null {
-  const today = todayString();
-  const dates = useMemo(() => datesToFetch(records, today), [records, today]);
+type TableView = { status: 'loading' } | { status: 'done'; table: RateTable; failed: boolean; mock: boolean };
+
+/** dates의 기준환율 표. 저장해 둔 값은 다시 묻지 않는다. dates가 비면 null */
+function useRateTable(dates: readonly string[], currency: Currency | null, today: string): TableView | null {
   const key = currency === null ? '' : `${currency}:${dates.join(',')}`;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
 
@@ -112,8 +105,45 @@ export function useBenchmark(
 
   if (currency === null || dates.length === 0) return null;
   if (loaded === null || loaded.key !== key) return { status: 'loading' };
-  const compared = compareWithBenchmark(records, currency, loaded.table);
-  if (compared.kind === 'ok') return { status: 'ok', result: compared.result, mock: loaded.mock };
+  return { status: 'done', table: loaded.table, failed: loaded.failed, mock: loaded.mock };
+}
+
+export type BenchmarkView =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'ok'; result: BenchmarkResult; mock: boolean };
+
+/** 기록이 없거나 목표가 없으면 null */
+export function useBenchmark(
+  records: readonly ExchangeRecord[],
+  currency: Currency | null,
+): BenchmarkView | null {
+  const today = todayString();
+  const dates = useMemo(() => datesToFetch(records, today), [records, today]);
+  const view = useRateTable(dates, currency, today);
+  if (view === null || currency === null) return null;
+  if (view.status === 'loading') return { status: 'loading' };
+  const compared = compareWithBenchmark(records, currency, view.table);
+  if (compared.kind === 'ok') return { status: 'ok', result: compared.result, mock: view.mock };
   // 받아 오기 실패, 또는 열흘 넘게 고시가 없는 기록이 있음
   return { status: 'error' };
+}
+
+/** 기록 폼의 참고 줄: date의 기준환율(고시가 없으면 이전 영업일 값과 그 날짜) */
+export interface ReferenceRate {
+  /** 고시일. 입력한 날짜가 주말·공휴일·오전 11시 전이면 이전 영업일 */
+  date: string;
+  rate: number;
+  mock: boolean;
+}
+
+/** 날짜가 비었거나 미래이거나, 받아 오는 중이거나 실패하면 null (참고 줄을 숨긴다) */
+export function useReferenceRate(date: string, currency: Currency): ReferenceRate | null {
+  const today = todayString();
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today;
+  const dates = useMemo(() => (valid ? datesToFetch([{ date }], today) : []), [valid, date, today]);
+  const view = useRateTable(dates, currency, today);
+  if (view === null || view.status !== 'done') return null;
+  const found = rateOn(view.table, date);
+  return found.kind === 'found' ? { date: found.date, rate: found.rate, mock: view.mock } : null;
 }
