@@ -55,7 +55,11 @@ function stripRateUnits(line: string): string {
 
 function amountsIn(line: string, after: string, before: string): number[] {
   const out: number[] = [];
-  const re = new RegExp(`(?:(${NUM})\\s*(?:${after})(?![a-z]))|(?:(?:${before})\\s*(${NUM}))`, 'gi');
+  // "11/02 엔화"처럼 날짜 뒤에 통화 이름(엔화·유로화)이 오면 금액이 아니다: 단위 뒤 "화", 숫자 앞 "/" 는 제외
+  const re = new RegExp(
+    `(?:(?<![\\d,./])(${NUM})\\s*(?:${after})(?![a-z화]))|(?:(?:${before})\\s*(${NUM}))`,
+    'gi',
+  );
   for (const m of line.matchAll(re)) out.push(toNumber(m[1] ?? m[2]));
   return out.filter((n) => n > 0);
 }
@@ -98,7 +102,7 @@ function pad(n: number): string {
 /** 연도가 없으면 올해, 그 날짜가 오늘 이후면 작년으로 본다 (12/30 알림을 1월에 붙여 넣는 경우) */
 function pickDate(text: string, today: string): string | undefined {
   // 금액(숫자+단위)을 지워 "12.50유로"가 12월 50일로 읽히지 않게
-  const clean = text.replace(new RegExp(`(${NUM})\\s*(?:원|엔|円|유로|JPY|EUR|KRW)`, 'gi'), ' ');
+  const clean = text.replace(new RegExp(`(?<![\\d,./])(${NUM})\\s*(?:원|엔|円|유로|JPY|EUR|KRW)(?!화)`, 'gi'), ' ');
   const full = clean.match(/(\d{4})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})/);
   if (full) {
     const d = `${full[1]}-${pad(Number(full[2]))}-${pad(Number(full[3]))}`;

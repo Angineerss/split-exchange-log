@@ -95,3 +95,18 @@ describe('noticeToFill', () => {
     expect(noticeToFill({ krw: 100_000, otherCurrency: false }, 'JPY')).toEqual({ krw: 100_000 });
   });
 });
+
+describe('날짜 뒤 통화 이름 (엔화·유로화)', () => {
+  it('"11/02 엔화 50,000엔"에서 02를 금액으로 읽지 않고 날짜로 읽는다', () => {
+    const p = parseNotice('[트래블월렛] 11/02 엔화 50,000엔 충전 완료 결제 459,800원', 'JPY', '2026-12-10');
+    expect(p.foreign).toBe(50_000);
+    expect(p.krw).toBe(459_800);
+    expect(p.date).toBe('2026-11-02');
+    expect(noticeToFill(p, 'JPY').rate).toBe(919.6);
+  });
+  it('유로화도 같은 규칙', () => {
+    const p = parseNotice('12/03 유로화 300유로 환전 결제 456,000원', 'EUR', '2026-12-10');
+    expect(p.foreign).toBe(300);
+    expect(p.date).toBe('2026-12-03');
+  });
+});

@@ -1210,6 +1210,50 @@ form {
 }
 
 /* F-12 이번 환율, F-13 경고 */
+/* 낸 원화 "만 원 ?" — 단위 자리 안의 ? 만 누를 수 있다 */
+.input.input--krw {
+  padding-right: 5.6em;
+}
+
+.input-affix__unit--help {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  right: 6px;
+}
+
+.input-affix__unit--help .info-dot--inline {
+  pointer-events: auto;
+  margin: 0;
+}
+
+.krw-help {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--text-sub);
+}
+
+.krw-help strong,
+.krw-help b {
+  color: var(--text);
+}
+
+.krw-help[hidden] {
+  display: none;
+}
+
+/* 낸 원화(만 원 단위) 칸 아래 "= 500,000원" */
+.krw-reading {
+  margin: 6px 0 0 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-sub);
+}
+
 /* 환율 칸 아래 "그날 기준환율 … [넣기]" 참고 줄 */
 .ref-rate {
   display: flex;

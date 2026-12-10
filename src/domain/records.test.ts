@@ -6,6 +6,8 @@ import {
   toFormInput,
   todayString,
   updateRecord,
+  manToWonText,
+  wonToManText,
 } from './records';
 import type { ExchangeRecord } from './types';
 import { validateRecordInput } from './validate';
@@ -112,5 +114,26 @@ describe('F-07 기록 수정', () => {
     const result = validateRecordInput(toFormInput(record, currency), currency);
     if (!result.ok) throw new Error('should pass');
     expect(result.value).toMatchObject({ date: record.date, krw: record.krw, foreign: record.foreign, method: record.method });
+  });
+});
+
+describe('낸 원화 만 원 단위 입력', () => {
+  it('만 원 → 원', () => {
+    expect(manToWonText('50')).toBe('500000');
+    expect(manToWonText('46.39')).toBe('463900');
+    expect(manToWonText('1,234.5678')).toBe('12345678');
+    expect(manToWonText('0.0001')).toBe('1');
+    expect(manToWonText('')).toBe('');
+    expect(manToWonText('abc')).toBe('abc');
+  });
+  it('1원 미만은 소수가 남아 검증에서 걸림', () => {
+    const r = validateRecordInput({ date: '2026-11-02', krw: manToWonText('46.39001'), rate: '927.80', method: 'travel_card' }, 'JPY');
+    expect(r.ok).toBe(false);
+  });
+  it('원 → 만 원 칸 문자열 (수정·알림 붙여넣기)', () => {
+    expect(wonToManText(500_000)).toBe('50');
+    expect(wonToManText(463_900)).toBe('46.39');
+    expect(wonToManText(12_345_678)).toBe('1,234.5678');
+    expect(manToWonText(wonToManText(463_901))).toBe('463901');
   });
 });

@@ -9,7 +9,9 @@
  * F-10: 환전 수단 [카드 / 계좌 / 현금] 중 하나를 꼭 고른다 — 바꾼 외화를 지금 어떤 형태로 들고 있는지(보유 형태).
  *       새 기록은 카드가 미리 골라져 있다. 고른 분류의 설명을 아래에 보여 준다.
  * F-12: 입력란 끝에 단위(원 / 원/100엔·원/유로), 두 칸을 넣으면 "받을 외화" 미리 보기.
- *       낸 원화는 넣은 금액을 만 원 단위로 읽어 단위 자리에 보여 준다 (500000 → "50만 원"). 자릿수 실수를 줄이려고.
+ *       낸 원화는 만 원 단위로 입력한다 (50 → 500,000원, 46.39 → 463,900원). 칸 아래에 원 단위 금액을 보여 준다.
+ *       저장 형식·검증은 그대로 원 단위라, 칸 문자열을 manToWonText로 바꿔 넘긴다.
+ *       "만 원" 뒤 작은 ? 를 누르면 소액(만 원 미만)은 소수점으로 적는다는 안내가 펼쳐진다 (Esc로 닫힘).
  * F-13: 환율이 상식 범위를 크게 벗어나면 "금액을 다시 확인해 주세요" 경고. 저장은 막지 않는다.
  *
  * 알림 붙여넣기(새 기록만): 맨 위 [은행 알림 붙여넣기]를 누르면 같은 시트 안에서 붙여넣기 화면으로 바뀐다.
@@ -24,9 +26,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { CURRENCIES } from '../domain/currency';
-import { formatForeign, formatKrwKorean, formatMonthDay, formatRate, krwParts } from '../domain/format';
+import { formatForeign, formatKrw, formatMonthDay, formatRate } from '../domain/format';
 import { noticeToFill, parseNotice } from '../domain/notice';
-import { rateText, todayString } from '../domain/records';
+import { manToWonText, rateText, todayString, wonToManText } from '../domain/records';
 import { METHOD_DESCRIPTIONS, METHOD_LABELS } from '../domain/types';
 import type { Currency, ExchangeMethod } from '../domain/types';
 import { RATE_CHECK_MESSAGE, parseAmountText, previewForeign, validateRecordInput } from '../domain/validate';
@@ -89,15 +91,20 @@ export default function RecordForm({
 }: RecordFormProps) {
   const id = useId();
   const [date, setDate] = useState(() => initial?.date ?? todayString());
-  const [krw, setKrw] = useState(initial?.krw ?? '');
+  // 만 원 단위 칸 문자열. initial.krw는 원 단위 문자열이다.
+  const [krw, setKrw] = useState(() => {
+    const won = initial ? parseAmountText(initial.krw) : null;
+    return won?.kind === 'number' ? wonToManText(won.value) : '';
+  });
   const [rate, setRate] = useState(initial?.rate ?? '');
   // 새 기록은 카드를 미리 고른다. 예전 미분류 기록을 고칠 때는 비워 두고 고르게 한다.
   const [method, setMethod] = useState<ExchangeMethod | null>(initial ? initial.method : 'travel_card');
   const [errors, setErrors] = useState<FieldErrors<RecordField>>({});
   const [pinned, setPinned] = useState<Pinned | null>(() =>
-    initial && initialForeign !== undefined ? { krw: initial.krw, rate: initial.rate, foreign: initialForeign } : null,
+    initial && initialForeign !== undefined ? { krw: krw, rate: initial.rate, foreign: initialForeign } : null,
   );
   const [view, setView] = useState<'form' | 'paste'>('form');
+  const [krwHelpOpen, setKrwHelpOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [pasteError, setPasteError] = useState<string | null>(null);
   const [filled, setFilled] = useState<ReadonlySet<FillField>>(new Set());
@@ -129,9 +136,12 @@ export default function RecordForm({
   }
 
   const reference = useReferenceRate(date, currency);
-  const krwParsed = parseAmountText(krw);
-  const krwReading = krwParsed.kind === 'number' ? formatKrwKorean(krwParsed.value) : null;
-  const krwUnit = krwReading ?? '원';
+  const krwWon = manToWonText(krw);
+  const krwWonParsed = parseAmountText(krwWon);
+  const krwReading =
+    krwWonParsed.kind === 'number' && krwWonParsed.value > 0 && Number.isInteger(krwWonParsed.value)
+      ? formatKrw(krwWonParsed.value)
+      : null;
   const referenceText = reference ? rateText(reference.rate) : null;
 
   function applyReference() {
@@ -153,7 +163,7 @@ export default function RecordForm({
       return;
     }
     setUndo({ date, krw, rate, method, pinned });
-    const nextKrw = fill.krw !== undefined ? krwParts(fill.krw).value : krw;
+    const nextKrw = fill.krw !== undefined ? wonToManText(fill.krw) : krw;
     const nextRate = fill.rate !== undefined ? rateText(fill.rate) : rate;
     if (fill.date !== undefined) setDate(fill.date);
     setKrw(nextKrw);
@@ -179,7 +189,7 @@ export default function RecordForm({
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const result = validateRecordInput({ date, krw, rate, method }, currency);
+    const result = validateRecordInput({ date, krw: krwWon, rate, method }, currency);
     if (!result.ok) {
       setErrors(result.errors);
       const first = FIELD_ORDER.find((f) => result.errors[f] !== undefined);
@@ -190,7 +200,7 @@ export default function RecordForm({
   }
 
   const pinnedApplies = pinned !== null && krw === pinned.krw && rate === pinned.rate;
-  const computed = previewForeign(krw, rate, currency);
+  const computed = previewForeign(krwWon, rate, currency);
   const preview = computed && pinnedApplies ? { ...computed, foreign: pinned.foreign } : computed;
   const previewId = `${id}-preview`;
   const info = CURRENCIES[currency];
@@ -353,23 +363,54 @@ export default function RecordForm({
         <div className="input-affix">
           <input
             {...fieldProps('krw')}
-            className={`input input--affixed${fillClass('krw')}`}
-            style={{ paddingRight: `max(3.2em, ${krwUnit.length * 0.62 + 1.6}em)` }}
+            className={`input input--affixed input--krw${fillClass('krw')}`}
             type="text"
-            inputMode="numeric"
+            inputMode="decimal"
             autoComplete="off"
-            placeholder="예: 450,000"
+            placeholder="예: 45"
             value={krw}
             onChange={(e) => {
               setKrw(e.target.value);
               clearError('krw');
             }}
-            aria-describedby={[errors.krw ? `${id}-krw-error` : null, `${id}-krw-reading`].filter(Boolean).join(' ')}
+            aria-describedby={[errors.krw ? `${id}-krw-error` : null, krwReading ? `${id}-krw-reading` : null].filter(Boolean).join(' ') || undefined}
           />
-          <span className="input-affix__unit" id={`${id}-krw-reading`}>
-            {krwUnit}
+          <span className="input-affix__unit input-affix__unit--help">
+            <span aria-hidden="true">만 원</span>
+            <button
+              type="button"
+              className="info-dot info-dot--inline"
+              aria-label="소액 환전은 어떻게 적나요?"
+              title="소액 환전은 어떻게 적나요?"
+              aria-expanded={krwHelpOpen}
+              aria-controls={`${id}-krw-help`}
+              onClick={() => setKrwHelpOpen((v) => !v)}
+              onKeyDown={(e) => {
+                // 시트(<dialog>)까지 닫히지 않게 안내만 닫는다
+                if (e.key === 'Escape' && krwHelpOpen) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setKrwHelpOpen(false);
+                }
+              }}
+            >
+              <span className="info-dot__circle" aria-hidden="true">
+                ?
+              </span>
+            </button>
           </span>
         </div>
+        {krwReading && (
+          <p className="krw-reading" id={`${id}-krw-reading`}>
+            = {krwReading}
+          </p>
+        )}
+        <p id={`${id}-krw-help`} className="krw-help" hidden={!krwHelpOpen}>
+          <strong>소액 환전이라면?</strong>
+          <br />
+          만 원보다 적으면 소수점으로 적어 주세요. 9,800원은 <b>0.98</b>, 980원은{' '}
+          <b>0.098</b>
+        </p>
         {errorText('krw')}
       </div>
 

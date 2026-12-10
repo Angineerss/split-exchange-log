@@ -2,6 +2,7 @@
 import { displayRate } from './calc';
 import { krwParts } from './format';
 import type { Currency, ExchangeRecord } from './types';
+import { parseAmountText } from './validate';
 import type { RecordFormInput, RecordValue } from './validate';
 
 /**
@@ -60,6 +61,25 @@ export function toFormInput(record: ExchangeRecord, currency: Currency): RecordF
     rate: rate === null ? '' : rateText(rate),
     method: record.method,
   };
+}
+
+/**
+ * 낸 원화 칸은 만 원 단위로 입력한다 (50 → 500,000원, 46.39 → 463,900원).
+ * 원 → 만 원 칸 문자열: 소수 넷째 자리(1원)까지, 천 단위 쉼표. 500000 → "50", 463900 → "46.39"
+ */
+export function wonToManText(won: number): string {
+  return new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 4 }).format(won / 10_000);
+}
+
+/**
+ * 만 원 칸 문자열 → 검증(validateRecordInput)에 넘길 원 단위 문자열. "50" → "500000".
+ * 비었으면 "", 숫자가 아니면 그대로 돌려줘 검증이 같은 안내를 하게 한다.
+ * 소수 다섯째 자리 이하(1원 미만)가 있으면 소수가 남아 "1원 단위" 안내가 나온다.
+ */
+export function manToWonText(raw: string): string {
+  const parsed = parseAmountText(raw);
+  if (parsed.kind !== 'number') return raw;
+  return String(Math.round(parsed.value * 10_000 * 1e6) / 1e6);
 }
 
 /** 환율 칸에 채울 문자열: 소수 둘째 자리, 천 단위 쉼표 */
