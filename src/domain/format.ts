@@ -30,23 +30,6 @@ export function formatKrw(amount: number): string {
   return join(krwParts(amount));
 }
 
-/**
- * 원화를 만·억 단위로 읽기 쉽게: 500000 → "50만 원", 463900 → "46만 3,900원",
- * 120000000 → "1억 2,000만 원", 9000 → "9,000원". 정수가 아니거나 0 이하면 null.
- */
-export function formatKrwKorean(amount: number): string | null {
-  if (!Number.isInteger(amount) || amount <= 0) return null;
-  const eok = Math.floor(amount / 100_000_000);
-  const man = Math.floor((amount % 100_000_000) / 10_000);
-  const rest = amount % 10_000;
-  const parts: string[] = [];
-  if (eok > 0) parts.push(`${integerFormat.format(eok)}억`);
-  if (man > 0) parts.push(`${integerFormat.format(man)}만`);
-  if (rest > 0) parts.push(`${integerFormat.format(rest)}원`);
-  else parts[parts.length - 1] += ' 원';
-  return parts.join(' ');
-}
-
 export function foreignParts(amount: number, currency: Currency): Formatted {
   const info = CURRENCIES[currency];
   const fmt = info.decimals === 0 ? integerFormat : twoDecimalFormat;

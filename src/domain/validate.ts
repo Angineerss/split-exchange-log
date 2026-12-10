@@ -30,7 +30,7 @@ export const MESSAGES = {
   notNumber: '숫자만 입력해 주세요.',
   notPositive: '0보다 큰 금액을 입력해 주세요.',
   tooLarge: '금액이 너무 큽니다. 다시 확인해 주세요.',
-  krwDecimals: '원화는 1원 단위 정수로 입력해 주세요.',
+  krwDecimals: '1원 단위까지만 입력할 수 있어요. 만 원 아래는 소수 넷째 자리까지 입력해 주세요.',
   currencyMissing: '통화를 선택해 주세요.',
   currencyLocked: '기록이 있는 동안에는 통화를 바꿀 수 없습니다.',
 } as const;
