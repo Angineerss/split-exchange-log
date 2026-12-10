@@ -1600,6 +1600,18 @@ fieldset:disabled .segmented__option span {
   flex: 1;
 }
 
+/* 첫 화면 "처음이라면 예시 데이터로 둘러보기" (백업 불러오기 링크와 같은 모양) */
+.sample-link__action {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+}
+
+.sample-link__action:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
 /* ───────── 개발·시연용 (눈에 띄지 않게) ───────── */
 
 .dev-tools {
